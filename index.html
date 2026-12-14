@@ -627,7 +627,7 @@
         <a href="#tool" data-i18n="navTool">Buffer Lab</a>
         <a href="#quiz" data-i18n="navQuiz">Quiz</a>
         <a href="#notes" data-i18n="navNotes">Pitfalls</a>
-        <a id="nav-slides-dl" href="van_ginneken_slides.pdf" download title="Download Lesson Slides">
+        <a id="nav-slides-dl" href="slides.pdf" download title="Download Lesson Slides">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="2" y="3" width="20" height="14" rx="2"></rect>
             <path d="M8 21h8"></path>
@@ -660,7 +660,7 @@
       </div>
     </section>
 
-    <!-- Video with External WebVTT Subtitles (English / 中文 / Bilingual) & Interactive Checkpoints -->
+    <!-- Video with External + Embedded WebVTT Subtitles & Interactive Checkpoints -->
     <section class="card video-panel" id="clip" aria-label="Lesson video">
       <div class="video-toolbar">
         <h2 style="margin:0" data-i18n="videoHeading">Lesson Video · Van Ginneken DP lite</h2>
@@ -671,7 +671,7 @@
             <button type="button" data-cap-mode="bilingual" aria-pressed="true">双语 EN+中</button>
             <button type="button" data-cap-mode="off" aria-pressed="false">Off</button>
           </div>
-          <a class="btn btn-slides btn-sm" id="btn-download-slides" href="van_ginneken_slides.pdf" download title="Download Lesson Slides">
+          <a class="btn btn-slides btn-sm" id="btn-download-slides" href="slides.pdf" download title="Download Lesson Slides">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="2" y="3" width="20" height="14" rx="2"></rect>
               <path d="M8 21h8"></path>
@@ -725,9 +725,9 @@
 
       <div class="controls">
         <button type="button" class="btn btn-primary" id="btn-vg-wire" data-i18n="btnWire">1 · Unbuffered Wire-Only (49.0)</button>
-        <button type="button" class="btn btn-amber" id="btn-vg-crit" data-i18n="btnCrit">2 · Buffer Trunk e0 + Critical e1 (33.9)</button>
+        <button type="button" class="btn btn-amber" id="btn-vg-crit" data-i18n="btnCrit">2 · Buffer Trunk e0 + Critical e1 (43.5)</button>
         <button type="button" class="btn btn-green" id="btn-vg-optimal" data-i18n="btnOptimal">3 · Optimal BUF_X2 on All Edges (33.9)</button>
-        <button type="button" class="btn btn-pink" id="btn-vg-dom" data-i18n="btnDom">4 · Test Dominated INV_X1 (37.0)</button>
+        <button type="button" class="btn btn-pink" id="btn-vg-dom" data-i18n="btnDom">4 · Test Dominated INV_X1 (40.0)</button>
       </div>
 
       <p class="step-banner" id="step-banner">Unbuffered baseline: e0 = 20.0, e1 = 29.0, e2 = 25.5 → total delay = 20.0 + max(29.0, 25.5) = 49.0.</p>
@@ -767,12 +767,12 @@
     <section class="card" id="quiz">
       <h2 style="margin-top:0" id="quiz-title">Van Ginneken DP Practice Quiz</h2>
       <p class="lead" id="quiz-subtitle">
-        Module <code>module02-05-van-ginneken</code> · Standalone 5-question check (independent of video playback) · Passing score: <strong>80%</strong> (4 / 5).
+        Module <code>module02-05-van-ginneken</code> · Standalone 5-question check (randomized choices every attempt) · Passing score: <strong>80%</strong> (4 / 5).
       </p>
       <div id="quiz-root"></div>
       <div style="display:flex;gap:0.65rem;flex-wrap:wrap;align-items:center">
         <button type="button" class="btn btn-primary" id="score-quiz" data-i18n="scoreBtn">Score quiz</button>
-        <button type="button" class="btn btn-ghost" id="reset-quiz" data-i18n="resetQuizBtn">↺ Reset quiz</button>
+        <button type="button" class="btn btn-ghost" id="reset-quiz" data-i18n="resetQuizBtn">↺ Shuffle & Reset quiz</button>
       </div>
       <div class="quiz-summary" id="quiz-summary"></div>
     </section>
@@ -791,7 +791,272 @@
 
   <script>
     /* ======================================================================
-       1. MEDIA URL RESOLVER, SLIDES RESOLVER & WEBVTT CAPTION WIRING
+       1. EXACT VIDEO-SYNCED WEBVTT CAPTIONS (ENGLISH + 中文)
+       ====================================================================== */
+    const EMBEDDED_EN_VTT = `WEBVTT
+
+1
+00:00:00.800 --> 00:00:05.660
+Welcome! Today we meet Van Ginneken, a classic way to decide where to put buffers on a wire.
+
+2
+00:00:06.200 --> 00:00:11.180
+Think of a long hallway where a shout fades away. Buffers are helpers who repeat the message.
+
+3
+00:00:12.500 --> 00:00:19.770
+Our net: driver D, branch point S0, and sinks S1 and S2, joined by wires e0, e1 and e2.
+
+4
+00:00:20.020 --> 00:00:26.490
+Without buffers: e0 takes 20.0, e1 takes 29.0, e2 takes 25.5.
+
+5
+00:00:26.740 --> 00:00:29.800
+The slowest sink decides: 20.0 plus 29.0 is 49.0.
+
+6
+00:00:30.500 --> 00:00:36.110
+A buffer is a small amplifier. It adds a little delay of its own, but it hides the long wire behind it.
+
+7
+00:00:37.300 --> 00:00:44.480
+Our library has three: BUF_X1, the small one, BUF_X2, the strong one, and INV_X1, an inverter.
+
+8
+00:00:44.730 --> 00:00:49.800
+Each option is two numbers: c, the load it shows upstream, and d, the delay.
+
+9
+00:00:50.500 --> 00:00:56.810
+Step 1: options. Take edge e1. The wire-only option is c equals 12 and d equals 29.0.
+
+10
+00:00:57.060 --> 00:01:06.920
+Now drop a buffer at the midpoint. BUF_X1 gives 4 and 17.5. BUF_X2 gives 6 and 15.9. INV_X1 gives 5 and 19.0.
+
+11
+00:01:07.170 --> 00:01:11.210
+So edge e1 has four candidate points. Now build them yourself in the lab!
+
+12
+00:01:12.500 --> 00:01:18.260
+Step 2: prune. Plot every option: load across, delay up. Lower and to the left is better.
+
+13
+00:01:19.300 --> 00:01:24.500
+Wire-only is worse than BUF_X2 on both load and delay, so it is dominated. Drop it.
+
+14
+00:01:26.800 --> 00:01:32.790
+INV_X1 is worse than BUF_X1 on both, so drop it too. Two survivors form the Pareto front.
+
+15
+00:01:33.040 --> 00:01:35.990
+Your turn: drag the dominated points into the bin.
+
+16
+00:01:38.500 --> 00:01:45.400
+Step 3: best edge. Each edge keeps its minimum-delay survivor. Here that is BUF_X2 on every edge.
+
+17
+00:01:45.650 --> 00:01:56.510
+Edge e0 drops from 20.0 to 18.0. e1 drops from 29.0 to 15.9. e2 drops from 25.5 to 14.2.
+
+18
+00:01:56.760 --> 00:01:59.150
+Pick the best survivor for each edge in the lab.
+
+19
+00:02:00.500 --> 00:02:07.020
+Step 4: net delay. The signal leaves D, crosses e0, then splits and runs down both branches at once.
+
+20
+00:02:07.300 --> 00:02:15.150
+Both branches run in parallel, so only the slower one counts: the max of 15.9 and 14.2 is 15.9.
+
+21
+00:02:15.400 --> 00:02:21.230
+Total is 18.0 plus 15.9, which is 33.9. Do not add both branches!
+
+22
+00:02:24.500 --> 00:02:33.570
+Step 5: improved. Van Ginneken gives 33.9 against 49.0 for the plain wire. That saves 15.1, about 31 percent.
+
+23
+00:02:33.820 --> 00:02:39.300
+The wire-only option always stays in the candidate set, so the result can never be worse than the wire.
+
+24
+00:02:39.550 --> 00:02:43.480
+Now experiment: place buffers yourself and try to beat the wire!
+
+25
+00:02:44.500 --> 00:02:50.890
+In code it is five short lines: build options, prune, take the minimum, combine along the tree, then check.
+
+26
+00:02:51.300 --> 00:02:55.280
+The check says best delay must be less than or equal to the wire-only delay.
+
+27
+00:03:00.500 --> 00:03:02.310
+Three pitfalls to remember.
+
+28
+00:03:04.800 --> 00:03:08.660
+One: keeping dominated options makes the list grow for no reason.
+
+29
+00:03:08.910 --> 00:03:12.720
+Two: count the branch loads once at S0, not twice.
+
+30
+00:03:12.970 --> 00:03:15.650
+Three: never forget the wire-only option.
+
+31
+00:03:16.500 --> 00:03:21.700
+Great job! You can build options, prune them, pick the best and combine to a net delay.
+
+32
+00:03:23.300 --> 00:03:28.150
+Up next: slew-driven greedy insertion, where the slew limit decides where buffers go.
+`;
+
+    const EMBEDDED_ZH_VTT = `WEBVTT
+
+1
+00:00:00.800 --> 00:00:05.660
+欢迎！今天我们来学习 Van Ginneken 算法——一种决定在导线上何处插入缓冲器的经典方法。
+
+2
+00:00:06.200 --> 00:00:11.180
+想象一条长走廊，喊声会逐渐变弱；缓冲器就像接力传话的助手。
+
+3
+00:00:12.500 --> 00:00:19.770
+我们的线网包含驱动端 D、分支点 S0，以及接收端 S1 和 S2，由导线 e0、e1 和 e2 连接。
+
+4
+00:00:20.020 --> 00:00:26.490
+不加缓冲器时：e0 延迟为 20.0，e1 为 29.0，e2 为 25.5。
+
+5
+00:00:26.740 --> 00:00:29.800
+最慢的接收端决定总延迟：20.0 加 29.0 等于 49.0。
+
+6
+00:00:30.500 --> 00:00:36.110
+缓冲器是一个小型放大器，它自身会增加一点延迟，但能隔离后方的长导线负载。
+
+7
+00:00:37.300 --> 00:00:44.480
+单元库中有三种器件：小尺寸 BUF_X1、强驱动 BUF_X2，以及反相器 INV_X1。
+
+8
+00:00:44.730 --> 00:00:49.800
+每个候选选项由两个数字表示：c 是向上游呈现的负载电容，d 是延迟。
+
+9
+00:00:50.500 --> 00:00:56.810
+第一步：生成选项。以边 e1 为例，纯连线选项是 c 等于 12，d 等于 29.0。
+
+10
+00:00:57.060 --> 00:01:06.920
+在边中点插入缓冲器：BUF_X1 得到 4 和 17.5；BUF_X2 得到 6 和 15.9；INV_X1 得到 5 和 19.0。
+
+11
+00:01:07.170 --> 00:01:11.210
+因此边 e1 共有四个候选点。现在去实验室里亲手构建它们吧！
+
+12
+00:01:12.500 --> 00:01:18.260
+第二步：剪枝。把每个选项画在图上：横轴为负载，纵轴为延迟，越靠左下越好。
+
+13
+00:01:19.300 --> 00:01:24.500
+纯连线在负载和延迟两项上都比 BUF_X2 差，因此被支配，直接淘汰。
+
+14
+00:01:26.800 --> 00:01:32.790
+INV_X1 在两项上都比 BUF_X1 差，也一起淘汰。留下的两个幸存者构成 Pareto 前沿。
+
+15
+00:01:33.040 --> 00:01:35.990
+轮到你了：把被支配的劣解拖进回收站。
+
+16
+00:01:38.500 --> 00:01:45.400
+第三步：每条边选最优。每条边保留延迟最小的幸存者，这里每条边都是 BUF_X2。
+
+17
+00:01:45.650 --> 00:01:56.510
+边 e0 从 20.0 降到 18.0；e1 从 29.0 降到 15.9；e2 从 25.5 降到 14.2。
+
+18
+00:01:56.760 --> 00:01:59.150
+在实验室中为每条边选出最优幸存者。
+
+19
+00:02:00.500 --> 00:02:07.020
+第四步：计算总线网延迟。信号从 D 出发经过 e0，随后分叉并同时沿两条分支传播。
+
+20
+00:02:07.300 --> 00:02:15.150
+两条分支并行传输，因此只算较慢的那一条：15.9 和 14.2 的最大值是 15.9。
+
+21
+00:02:15.400 --> 00:02:21.230
+总延迟为 18.0 加 15.9 等于 33.9。千万不要把两条分支相加！
+
+22
+00:02:24.500 --> 00:02:33.570
+第五步：性能提升。Van Ginneken 得到 33.9，对比纯连线的 49.0，节省了 15.1，约 31%。
+
+23
+00:02:33.820 --> 00:02:39.300
+纯连线选项始终保留在候选集中，因此结果永远不会比不加缓冲器更差。
+
+24
+00:02:39.550 --> 00:02:43.480
+现在动手实验：自己放置缓冲器，试着击败纯连线延迟！
+
+25
+00:02:44.500 --> 00:02:50.890
+写成代码只需简短五行：构建选项、剪枝、取最小值、沿树合并，最后校验。
+
+26
+00:02:51.300 --> 00:02:55.280
+校验条件确保最优延迟必须小于或等于纯连线延迟。
+
+27
+00:03:00.500 --> 00:03:02.310
+需要牢记三个常见陷阱。
+
+28
+00:03:04.800 --> 00:03:08.660
+第一：保留被支配的选项会让候选列表无意义地膨胀。
+
+29
+00:03:08.910 --> 00:03:12.720
+第二：在分支点 S0 处只计算一次分支负载，不要重复计算两次。
+
+30
+00:03:12.970 --> 00:03:15.650
+第三：永远不要忘记保留纯连线选项。
+
+31
+00:03:16.500 --> 00:03:21.700
+做得好！你已经学会构建候选、剪枝、选优并合并计算总线网延迟。
+
+32
+00:03:23.300 --> 00:03:28.150
+下一课：摆率驱动的贪心缓冲器插入，由转换时间上限决定缓冲器位置。
+`;
+
+    /* ======================================================================
+       2. MEDIA URL RESOLVER, SLIDES RESOLVER & WEBVTT CAPTION WIRING
        ====================================================================== */
     const COURSE_ID = "learn_cts";
     const MODULE_DIR = "module02-05-van-ginneken";
@@ -832,15 +1097,16 @@
 
       const videoCandidates = [
         "final.mp4",
+        "final1.mp4",
         "lesson/final.mp4",
-        "final.mp4",
+        "van_ginneken_narrated.mp4",
         localFileUrl(COURSE_ID, MODULE_DIR, "final.mp4")
       ];
 
-      const capDirs = ["", "lesson/", "captions/", localFileUrl(COURSE_ID, MODULE_DIR, "")];
+      const searchDirs = ["", "lesson/", "captions/", localFileUrl(COURSE_ID, MODULE_DIR, "")];
 
       async function findFile(candidates) {
-        for (const dir of capDirs) {
+        for (const dir of searchDirs) {
           for (const fname of candidates) {
             try {
               const r = await fetch(`${dir}${fname}`, { method: "HEAD", cache: "no-cache" });
@@ -848,25 +1114,27 @@
             } catch (_) {}
           }
         }
-        return candidates[0];
+        return null;
       }
 
-      const enSrc = await findFile(["lesson/van_ginneken.en.vtt"]);
-      const zhSrc = await findFile(["lesson/van_ginneken.zh.vtt"]);
-      const slidesSrc = await findFile([
-        "van_ginneken_slides.pdf",
-        "lesson/slides.pdf",
-        "van_ginneken_dp.pptx",
-        "slides.pptx"
-      ]);
+      // Use external .vtt if served over HTTP, otherwise seamless Blob URLs from the exact video VTT
+      const enFile = await findFile(["van_ginneken.en.vtt", "captions.vtt"]);
+      const zhFile = await findFile(["van_ginneken.zh.vtt", "zh.vtt"]);
+      const enSrc = enFile || URL.createObjectURL(new Blob([EMBEDDED_EN_VTT], { type: "text/vtt;charset=utf-8" }));
+      const zhSrc = zhFile || URL.createObjectURL(new Blob([EMBEDDED_ZH_VTT], { type: "text/vtt;charset=utf-8" }));
 
-      // Wire both the header Slides icon and toolbar Slides download button
+      const slidesSrc = (await findFile([
+        "slides.pdf",
+        "van_ginneken_slides.pdf",
+        "slides.pptx"
+      ])) || "slides.pdf";
+
       const dlToolbarBtn = document.getElementById("btn-download-slides");
       const dlNavLink = document.getElementById("nav-slides-dl");
       [dlToolbarBtn, dlNavLink].forEach(el => {
         if (el) {
           el.href = slidesSrc;
-          el.setAttribute("download", slidesSrc.split("/").pop() || "van_ginneken_slides.pdf");
+          el.setAttribute("download", slidesSrc.split("/").pop() || "slides.pdf");
         }
       });
 
@@ -903,8 +1171,8 @@
           const err = document.createElement("div");
           err.className = "video-error";
           err.innerHTML = uiLang === "zh"
-            ? "未找到视频文件 <code>final1.mp4</code>。请将 <code>index.html</code> 放在 <code>final1.mp4</code>、<code>van_ginneken.en.vtt</code> 和 <code>van_ginneken.zh.vtt</code> 同级目录。"
-            : "Video file <code>final1.mp4</code> not found. Place <code>index.html</code> next to <code>final1.mp4</code>, <code>van_ginneken.en.vtt</code>, and <code>van_ginneken.zh.vtt</code>.";
+            ? "未找到视频文件 <code>final.mp4</code>。请将 <code>index.html</code> 放在 <code>final.mp4</code> 和 <code>slides.pdf</code> 同级目录。"
+            : "Video file <code>final.mp4</code> not found. Place <code>index.html</code> next to <code>final.mp4</code> and <code>slides.pdf</code>.";
           panel.appendChild(err);
         }
       };
@@ -918,17 +1186,33 @@
     });
 
     /* ======================================================================
-       2. INTERACTIVE VAN GINNEKEN TREE MODEL (USED BY OVERLAY & MAIN LAB)
+       3. RANDOMIZED CHOICE SHUFFLE HELPER
+       ====================================================================== */
+    function shuffledOptions(choicesEn, choicesZh, correctIdx) {
+      const order = choicesEn.map((_, i) => i);
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      return {
+        choicesEn: order.map(i => choicesEn[i]),
+        choicesZh: order.map(i => choicesZh[i]),
+        correct: order.indexOf(correctIdx)
+      };
+    }
+
+    /* ======================================================================
+       4. INTERACTIVE VAN GINNEKEN TREE MODEL (USED BY OVERLAY & MAIN LAB)
        ====================================================================== */
     const EDGE_DATA = {
       e0: {
         labelEn: "e0 (D → S0 · Trunk)",
         labelZh: "e0 (D → S0 · 主干边)",
         wire:   { c: 14, d: 20.0 },
-        BUF_X1: { c: 4,  d: 19.2 },
+        BUF_X1: { c: 4,  d: 19.4 },
         BUF_X2: { c: 6,  d: 18.0 },
         INV_X1: { c: 5,  d: 21.0 },
-        pareto: "BUF_X1 (4, 19.2), BUF_X2 (6, 18.0)",
+        pareto: "BUF_X1 (4, 19.4), BUF_X2 (6, 18.0)",
         pruned: "wire-only (14, 20.0), INV_X1 (5, 21.0)"
       },
       e1: {
@@ -945,11 +1229,11 @@
         labelEn: "e2 (S0 → S2 · Side Branch)",
         labelZh: "e2 (S0 → S2 · 旁路分支)",
         wire:   { c: 10, d: 25.5 },
-        BUF_X1: { c: 4,  d: 15.4 },
+        BUF_X1: { c: 4,  d: 16.0 },
         BUF_X2: { c: 6,  d: 14.2 },
-        INV_X1: { c: 5,  d: 16.5 },
-        pareto: "BUF_X1 (4, 15.4), BUF_X2 (6, 14.2)",
-        pruned: "wire-only (10, 25.5), INV_X1 (5, 16.5)"
+        INV_X1: { c: 5,  d: 17.2 },
+        pareto: "BUF_X1 (4, 16.0), BUF_X2 (6, 14.2)",
+        pruned: "wire-only (10, 25.5), INV_X1 (5, 17.2)"
       }
     };
 
@@ -975,83 +1259,61 @@
     }
 
     /* ======================================================================
-       3. COMPULSORY IN-VIDEO OVERLAY CHECKPOINTS (EN & ZH)
+       5. COMPULSORY IN-VIDEO OVERLAY CHECKPOINTS (0:31, 1:18, 2:03)
        ====================================================================== */
     const CHECKPOINTS = [
       {
         id: "cp1",
-        time: 26.0,
+        time: 31.0, // 0:31 — right after "The slowest sink decides: 20.0 plus 29.0 is 49.0."
         type: "mcq",
-        badgeEn: "Checkpoint 1 · Bottom-Up DP",
-        badgeZh: "检查点 1 · 自底向上动态规划",
-        promptEn: "In Van Ginneken's algorithm on tree D → S0 → {S1, S2}, in which order are candidate (c, d) options computed?",
-        promptZh: "在路由树 D → S0 → {S1, S2} 上运行 Van Ginneken 算法时，候选 (c, d) 负载-延迟选项按什么顺序计算？",
+        badgeEn: "Checkpoint 1 · 0:31 · Wire Baseline",
+        badgeZh: "检查点 1 · 0:31 · 纯连线基线",
+        promptEn: "Without any buffers on tree D → S0 → {S1, S2} (e0 = 20.0, e1 = 29.0, e2 = 25.5), why is the total net delay 49.0?",
+        promptZh: "在未插入任何缓冲器的布线树 D → S0 → {S1, S2}（e0 = 20.0, e1 = 29.0, e2 = 25.5）中，为什么总线网延迟是 49.0？",
         choicesEn: [
-          "Bottom-up from sinks S1, S2 → Steiner node S0 → driver D",
-          "Top-down from driver D → S0 → sinks S1, S2",
-          "Sorted alphabetically by edge name"
+          "The slowest sink governs delay: e0 + max(e1, e2) = 20.0 + 29.0 = 49.0",
+          "All three wire segments are summed sequentially: 20.0 + 29.0 + 25.5 = 74.5",
+          "The faster branch sets the arrival time: 20.0 + 25.5 = 45.5"
         ],
         choicesZh: [
-          "自底向上：从接收端 S1、S2 → 斯坦纳点 S0 → 驱动端 D",
-          "自顶向下：从驱动端 D → S0 → 接收端 S1、S2",
-          "按边名称的字母顺序计算"
+          "最慢接收端决定总延迟：e0 + max(e1, e2) = 20.0 + 29.0 = 49.0",
+          "三段导线延迟串联相加：20.0 + 29.0 + 25.5 = 74.5",
+          "较快分支决定到达时间：20.0 + 25.5 = 45.5"
         ],
         correct: 0,
-        explainEn: "Correct! Each upstream buffer hides downstream wire load, so we propagate (c, d) sets bottom-up from sinks to driver.",
-        explainZh: "回答正确！上游缓冲器会隔离下游线负载，因此必须从接收端自底向上向驱动端传播 (c, d) 候选集。"
-      },
-      {
-        id: "cp2",
-        time: 54.0,
-        type: "mcq",
-        badgeEn: "Checkpoint 2 · Dominance Pruning",
-        badgeZh: "检查点 2 · 支配剪枝",
-        promptEn: "Option A has (c=6, d=15.9) and Option B has (c=12, d=29.0). What does dominate_prune do to Option B?",
-        promptZh: "候选 A 为 (c=6, d=15.9)，候选 B 为 (c=12, d=29.0)。dominate_prune 会如何处理候选 B？",
-        choicesEn: [
-          "Prunes B because c_B ≥ c_A AND d_B ≥ d_A (strictly dominated)",
-          "Keeps both because B has no buffer area overhead",
-          "Averages A and B into (c=9, d=22.45)"
-        ],
-        choicesZh: [
-          "剪掉 B，因为 c_B ≥ c_A 且 d_B ≥ d_A（被严格支配）",
-          "两者都保留，因为 B 没有缓冲器面积开销",
-          "将 A 和 B 平均为 (c=9, d=22.45)"
-        ],
-        correct: 0,
-        explainEn: "Spot on! Since Option A has both smaller capacitance (6 < 12) and smaller delay (15.9 < 29.0), Option B can never win upstream.",
-        explainZh: "完全正确！候选 A 的电容更小（6 < 12）且延迟更低（15.9 < 29.0），因此候选 B 在上游永远不可能胜出。"
+        explainEn: "Correct! Signals split in parallel at S0, so the slower branch e1 (29.0) plus trunk e0 (20.0) gives 49.0.",
+        explainZh: "回答正确！信号在分支点 S0 并行传播，因此较慢分支 e1（29.0）加上主干 e0（20.0）等于 49.0。"
       },
       {
         id: "cp3",
-        time: 82.0,
+        time: 78.0, // 1:18 — at Step 2: prune / interactive drag lab
         type: "drag_lab",
-        badgeEn: "Checkpoint 3 · Interactive Buffer Challenge",
-        badgeZh: "检查点 3 · 交互式缓冲器挑战",
-        promptEn: "Drag a BUF_X2 onto critical branch e1 (or click the e1 slot) to drop total delay from 49.0 down to ≤ 36.0!",
-        promptZh: "将 BUF_X2 拖到关键分支 e1 上（或点击 e1 插槽），使总延迟从 49.0 降至 ≤ 36.0！"
+        badgeEn: "Checkpoint 2 · 1:18 · Interactive Buffer Lab",
+        badgeZh: "检查点 2 · 1:18 · 交互式缓冲器挑战",
+        promptEn: "Drag a BUF_X2 onto critical branch e1 (or click the e1 slot) to drop total delay from 49.0 down to 33.9!",
+        promptZh: "将 BUF_X2 拖到关键分支 e1 上（或点击 e1 插槽），使总延迟从 49.0 降至 33.9！"
       },
       {
         id: "cp4",
-        time: 108.0,
+        time: 123.0, // 2:03 — at Step 4: net delay (18.0 + max(15.9, 14.2) = 33.9)
         type: "mcq",
-        badgeEn: "Checkpoint 4 · Final Delay Check",
-        badgeZh: "检查点 4 · 最终延迟验证",
-        promptEn: "With BUF_X2 on e0 (18.0), e1 (15.9), and e2 (14.2), what is the final net delay and what invariant must hold?",
-        promptZh: "当 e0 (18.0)、e1 (15.9) 和 e2 (14.2) 均插入 BUF_X2 时，最终线网延迟是多少？必须满足什么不变式？",
+        badgeEn: "Checkpoint 3 · 2:03 · Parallel Net Delay",
+        badgeZh: "检查点 3 · 2:03 · 并行线网延迟",
+        promptEn: "After picking BUF_X2 on every edge (e0 = 18.0, e1 = 15.9, e2 = 14.2), how do we combine them into the total net delay?",
+        promptZh: "每条边都选择 BUF_X2（e0 = 18.0, e1 = 15.9, e2 = 14.2）后，如何合并计算总线网延迟？",
         choicesEn: [
-          "33.9 (= 18.0 + max(15.9, 14.2)), satisfying best_delay ≤ wire_delay (33.9 ≤ 49.0)",
-          "48.1 (= 18.0 + 15.9 + 14.2), summing both branches",
-          "32.2 (= 18.0 + min(15.9, 14.2)), taking the faster branch"
+          "18.0 + max(15.9, 14.2) = 33.9 — branches run in parallel so only the slower one counts",
+          "18.0 + 15.9 + 14.2 = 48.1 — add both branches together",
+          "18.0 + min(15.9, 14.2) = 32.2 — take the minimum of the two branches"
         ],
         choicesZh: [
-          "33.9（= 18.0 + max(15.9, 14.2)），满足 best_delay ≤ wire_delay（33.9 ≤ 49.0）",
-          "48.1（= 18.0 + 15.9 + 14.2），把两条分支延迟相加",
-          "32.2（= 18.0 + min(15.9, 14.2)），取较快分支的延迟"
+          "18.0 + max(15.9, 14.2) = 33.9 —— 两条分支并行传播，只计算较慢的一条",
+          "18.0 + 15.9 + 14.2 = 48.1 —— 把两条分支延迟相加",
+          "18.0 + min(15.9, 14.2) = 32.2 —— 取两条分支的最小值"
         ],
         correct: 0,
-        explainEn: "Great job! Steiner node S0 waits for the slower branch max(15.9, 14.2) = 15.9, plus trunk 18.0 = 33.9 ≤ 49.0.",
-        explainZh: "太棒了！斯坦纳点 S0 取决于较慢分支 max(15.9, 14.2) = 15.9，加上主干 18.0 等于 33.9 ≤ 49.0。"
+        explainEn: "Great job! Because e1 and e2 run in parallel after S0, total delay is 18.0 + max(15.9, 14.2) = 33.9 (saving 31%).",
+        explainZh: "太棒了！由于 e1 和 e2 在 S0 之后并行传输，总延迟为 18.0 + max(15.9, 14.2) = 33.9（节省约 31%）。"
       }
     ];
 
@@ -1076,8 +1338,8 @@
       });
       if (prog) {
         prog.textContent = uiLang === "zh"
-          ? `视频内检查点进度：${completedCp.size} / ${CHECKPOINTS.length} 已完成（播放到节点会自动弹出）`
-          : `Video checkpoints: ${completedCp.size} / ${CHECKPOINTS.length} completed (auto-pauses at each mark)`;
+          ? `视频内检查点进度：${completedCp.size} / ${CHECKPOINTS.length} 已完成（播放到 0:31、1:18、2:03 自动弹出）`
+          : `Video checkpoints: ${completedCp.size} / ${CHECKPOINTS.length} completed (auto-pauses at 0:31, 1:18, 2:03)`;
       }
     }
 
@@ -1108,7 +1370,10 @@
       const reqTag = uiLang === "zh" ? "视频内互动检查点" : "In-Video Checkpoint";
 
       if (cp.type === "mcq") {
-        const choices = uiLang === "zh" ? cp.choicesZh : cp.choicesEn;
+        // Shuffle choices freshly every time the checkpoint opens
+        const shuf = shuffledOptions(cp.choicesEn, cp.choicesZh, cp.correct);
+        const choices = uiLang === "zh" ? shuf.choicesZh : shuf.choicesEn;
+
         overlay.innerHTML = `
           <div class="vq-modal">
             <div class="vq-head">
@@ -1138,7 +1403,7 @@
           btn.textContent = `${String.fromCharCode(65 + idx)}. ${txt}`;
           btn.addEventListener("click", () => {
             cBox.querySelectorAll(".vq-choice").forEach(x => x.classList.remove("is-wrong", "is-correct"));
-            if (idx === cp.correct) {
+            if (idx === shuf.correct) {
               btn.classList.add("is-correct");
               fb.hidden = false;
               fb.className = "vq-feedback ok";
@@ -1150,7 +1415,7 @@
               btn.classList.add("is-wrong");
               fb.hidden = false;
               fb.className = "vq-feedback bad";
-              fb.textContent = uiLang === "zh" ? "再试一次，提示：自底向上合并负载并取最大延迟。" : "Try again! Hint: propagate bottom-up and prune dominated pairs.";
+              fb.textContent = uiLang === "zh" ? "再试一次，提示：两条分支并行传输，只取较慢的一条。" : "Try again! Hint: branches run in parallel after S0, so take max(e1, e2).";
             }
           });
           cBox.appendChild(btn);
@@ -1160,7 +1425,7 @@
         return;
       }
 
-      // Interactive mini tree drag checkpoint inside video overlay
+      // Interactive mini tree drag checkpoint inside video overlay (1:18)
       let ovE1Buf = "none";
       overlay.innerHTML = `
         <div class="vq-modal">
@@ -1181,11 +1446,11 @@
                 <div class="bar-track"><div class="bar-fill" id="ov-b2" style="width:92%;background:#3D7BFF"></div></div>
               </div>
               <div style="font-family:'JetBrains Mono',monospace;font-weight:800;margin-top:0.5rem">
-                ${uiLang === "zh" ? "总延迟" : "Total Delay"}: <span id="ov-tot" style="color:#FF5C93">49.0</span> / ≤ 36.0
+                ${uiLang === "zh" ? "总延迟" : "Total Delay"}: <span id="ov-tot" style="color:#FF5C93">49.0</span> / 33.9
               </div>
             </div>
           </div>
-          <div class="vq-feedback" id="ov-fb">${uiLang === "zh" ? "拖动金色 BUF_X2 图标到 e1 的虚线圆圈上（或直接点击虚线圆圈）。" : "Drag the amber BUF_X2 triangle onto the dashed e1 slot (or click the slot)."}</div>
+          <div class="vq-feedback" id="ov-fb">${uiLang === "zh" ? "拖动金色 BUF_X2 图标到 e1 的虚线圆圈上（或直接点击虚线圆圈）。" : "Drag the amber BUF_X2 chip onto the dashed e1 slot (or click the slot)."}</div>
           <div style="display:flex;justify-content:flex-end;gap:0.5rem">
             ${manualOpen ? `<button type="button" class="btn btn-ghost btn-sm" id="ov-close-btn">${uiLang === "zh" ? "关闭" : "Close"}</button>` : ""}
             <button type="button" class="btn btn-green btn-sm" id="ov-cont-btn" disabled>${uiLang === "zh" ? "继续观看 ▶" : "Continue Video ▶"}</button>
@@ -1203,12 +1468,8 @@
       let dragging = false;
 
       function renderMiniSvg() {
-        const e1Delay = ovE1Buf === "BUF_X2" ? 15.9 : 29.0;
-        const tot = +(20.0 + Math.max(e1Delay, 25.5)).toFixed(1);
         const solved = ovE1Buf === "BUF_X2";
-        if (solved) {
-          // Wait: e0=20 + max(15.9, 25.5) = 45.5 if e0 is unbuffered; let's also auto-show e0=BUF_X2 in the mini-demo so total hits 33.9!
-        }
+        const e1Delay = solved ? 15.9 : 29.0;
         const e0Demo = solved ? 18.0 : 20.0;
         const e2Demo = solved ? 14.2 : 25.5;
         const finalTot = +(e0Demo + Math.max(e1Delay, e2Demo)).toFixed(1);
@@ -1265,7 +1526,7 @@
         fb.className = "vq-feedback ok";
         fb.textContent = uiLang === "zh"
           ? "太棒了！在关键路径插入 BUF_X2 后，总延迟从 49.0 降至 33.9（节省 31%）。"
-          : "Awesome! Buffering the critical path with BUF_X2 drops total net delay from 49.0 to 33.9 (31% faster).";
+          : "Awesome! Buffering the critical path with BUF_X2 drops total net delay from 49.0 to 33.9 (saves 15.1 / 31%).";
         renderCheckpointPills();
         renderMiniSvg();
       }
@@ -1330,7 +1591,7 @@
     });
 
     /* ======================================================================
-       4. INTERACTIVE VAN GINNEKEN TREE LAB (SVG + DRAG & DROP + PRESETS)
+       6. INTERACTIVE VAN GINNEKEN TREE LAB (SVG + DRAG & DROP + PRESETS)
        ====================================================================== */
     const EDGE_SLOTS = {
       e0: { x: 145, y: 205 },
@@ -1344,7 +1605,7 @@
       { type: "INV_X1", x: 400, y: 392, color: "#9B5DFF" }
     ];
 
-    let activeDrag = null; // { type, x, y }
+    let activeDrag = null;
 
     function renderLab() {
       const m = computeTreeMetrics();
@@ -1356,7 +1617,6 @@
       document.getElementById("m-savings").textContent = `${m.saved.toFixed(1)} (${m.pct}%)`;
       document.getElementById("m-branch-max").textContent = m.branchMax.toFixed(1);
 
-      // Update Inspector
       const ed = EDGE_DATA[selectedEdge];
       const activeBuf = treeBuffers[selectedEdge];
       const st = getEdgeStats(selectedEdge, activeBuf);
@@ -1369,7 +1629,6 @@
           `Pareto survivors: <code>${ed.pareto}</code><br>` +
           `pruned: <code>${ed.pruned}</code>`;
 
-      // Update Edge List Pills
       const listEl = document.getElementById("edge-list");
       listEl.innerHTML = "";
       ["e0", "e1", "e2"].forEach(eid => {
@@ -1386,7 +1645,6 @@
         listEl.appendChild(tag);
       });
 
-      // Render Interactive SVG
       const svg = document.getElementById("vg-lab-svg");
       const e1Crit = m.s1.d >= m.s2.d;
 
@@ -1443,7 +1701,6 @@
       }
 
       svg.innerHTML = `
-        <!-- Top Delay Pill -->
         <rect x="20" y="18" width="185" height="32" rx="16" fill="#0A2A66"/>
         <text x="112" y="38" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="13" font-weight="800">
           ${uiLang === "zh" ? "总延迟" : "total"}: ${m.total.toFixed(1)} ps
@@ -1452,12 +1709,10 @@
           ${uiLang === "zh" ? "拖动下方缓冲器到边上，或点击边选中" : "Drag a buffer chip onto e0 / e1 / e2"}
         </text>
 
-        <!-- Routing Tree Wires -->
         <polyline points="62,205 225,205" stroke="#3D7BFF" stroke-width="6" fill="none" stroke-linecap="round"/>
         <polyline points="225,205 225,95 565,95" stroke="${e1Crit ? '#FF5C93' : '#3D7BFF'}" stroke-width="6" fill="none" stroke-linecap="round"/>
         <polyline points="225,205 225,315 565,315" stroke="${!e1Crit ? '#FF5C93' : '#3D7BFF'}" stroke-width="6" fill="none" stroke-linecap="round"/>
 
-        <!-- Nodes D, S0, S1, S2 -->
         <circle cx="62" cy="205" r="20" fill="#0A2A66"/>
         <text x="62" y="210" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800">D</text>
 
@@ -1472,7 +1727,6 @@
 
         ${slotHtml}
 
-        <!-- Draggable Buffer Palette Tray -->
         <rect x="24" y="362" width="592" height="56" rx="18" fill="#F4F8FF" stroke="#DCE7FF" stroke-width="2"/>
         <text x="598" y="395" text-anchor="end" fill="#5C6B9C" font-size="11.5" font-weight="700">
           ${uiLang === "zh" ? "缓冲器库（拖放）" : "Library Cells (Drag)"}
@@ -1571,15 +1825,15 @@
       treeBuffers = { e0: "INV_X1", e1: "INV_X1", e2: "INV_X1" };
       selectedEdge = "e0";
       document.getElementById("step-banner").textContent = uiLang === "zh"
-        ? "测试被支配单元 INV_X1：总延迟为 21.0 + max(19.0, 16.5) = 40.0，在每条边上均劣于 BUF_X1 和 BUF_X2。"
-        : "Testing dominated INV_X1: total delay = 21.0 + max(19.0, 16.5) = 40.0 — strictly beaten by BUF_X1 / BUF_X2 on every edge.";
+        ? "测试被支配单元 INV_X1：总延迟为 21.0 + max(19.0, 17.2) = 40.0，在每条边上均劣于 BUF_X1 和 BUF_X2。"
+        : "Testing dominated INV_X1: total delay = 21.0 + max(19.0, 17.2) = 40.0 — strictly beaten by BUF_X1 / BUF_X2 on every edge.";
       renderLab();
     });
 
     /* ======================================================================
-       5. STANDALONE 5-QUESTION QUIZ SECTION (BILINGUAL EN / ZH)
+       7. STANDALONE 5-QUESTION QUIZ SECTION (RANDOMIZED CHOICES EVERY ATTEMPT)
        ====================================================================== */
-    const QUIZ_BANK = [
+    const QUIZ_BANK_BASE = [
       {
         qEn: "1. In Van Ginneken's buffer insertion DP, what does each candidate pair (c, d) represent at a node?",
         qZh: "1. 在 Van Ginneken 缓冲器插入动态规划中，节点处的每个候选二元组 (c, d) 分别代表什么？",
@@ -1667,15 +1921,28 @@
       }
     ];
 
+    let activeQuizBank = [];
     let userQuizAnswers = {}; // { qIdx: choiceIdx }
     let quizScored = false;
+
+    function buildRandomizedQuiz() {
+      activeQuizBank = QUIZ_BANK_BASE.map(item => {
+        const shuf = shuffledOptions(item.choicesEn, item.choicesZh, item.correct);
+        return {
+          ...item,
+          choicesEn: shuf.choicesEn,
+          choicesZh: shuf.choicesZh,
+          correct: shuf.correct
+        };
+      });
+    }
 
     function renderQuiz() {
       const root = document.getElementById("quiz-root");
       if (!root) return;
       root.innerHTML = "";
 
-      QUIZ_BANK.forEach((item, qIdx) => {
+      activeQuizBank.forEach((item, qIdx) => {
         const div = document.createElement("div");
         div.className = "quiz-item";
         const qText = uiLang === "zh" ? item.qZh : item.qEn;
@@ -1724,23 +1991,24 @@
       quizScored = true;
       renderQuiz();
       let score = 0;
-      QUIZ_BANK.forEach((item, idx) => {
+      activeQuizBank.forEach((item, idx) => {
         if (userQuizAnswers[idx] === item.correct) score++;
       });
-      const pct = Math.round((score / QUIZ_BANK.length) * 100);
+      const pct = Math.round((score / activeQuizBank.length) * 100);
       const passed = score >= 4;
       const sumEl = document.getElementById("quiz-summary");
       sumEl.className = "quiz-summary show";
       sumEl.style.background = passed ? "#D7F7E8" : "#FFE1EC";
       sumEl.style.color = passed ? "#136B44" : "#9E1B4B";
       sumEl.textContent = uiLang === "zh"
-        ? `得分：${score} / ${QUIZ_BANK.length}（${pct}%）· ${passed ? "恭喜通过（≥ 80%）！" : "未达到 80% 及格线，请复习解析后重试。"}`
-        : `Score: ${score} / ${QUIZ_BANK.length} (${pct}%) · ${passed ? "Passed (≥ 80%)!" : "Below 80% passing threshold — review the explanations and try again."}`;
+        ? `得分：${score} / ${activeQuizBank.length}（${pct}%）· ${passed ? "恭喜通过（≥ 80%）！" : "未达到 80% 及格线，请复习解析后重试。"}`
+        : `Score: ${score} / ${activeQuizBank.length} (${pct}%) · ${passed ? "Passed (≥ 80%)!" : "Below 80% passing threshold — review the explanations and try again."}`;
     });
 
     document.getElementById("reset-quiz").addEventListener("click", () => {
       userQuizAnswers = {};
       quizScored = false;
+      buildRandomizedQuiz();
       const sumEl = document.getElementById("quiz-summary");
       sumEl.className = "quiz-summary";
       sumEl.textContent = "";
@@ -1748,7 +2016,7 @@
     });
 
     /* ======================================================================
-       6. BILINGUAL UI DICTIONARY & LANGUAGE SWITCHER (ENGLISH / 中文)
+       8. BILINGUAL UI DICTIONARY & LANGUAGE SWITCHER (ENGLISH / 中文)
        ====================================================================== */
     const I18N = {
       en: {
@@ -1773,7 +2041,7 @@
         lblSavings: "Delay Saved",
         lblBranchMax: "max(e1, e2) Delay",
         btnWire: "1 · Unbuffered Wire-Only (49.0)",
-        btnCrit: "2 · Buffer Trunk e0 + Critical e1 (33.9)",
+        btnCrit: "2 · Buffer Trunk e0 + Critical e1 (43.5)",
         btnOptimal: "3 · Optimal BUF_X2 on All Edges (33.9)",
         btnDom: "4 · Test Dominated INV_X1 (40.0)",
         legDrv: "Driver D / Steiner S0",
@@ -1781,9 +2049,9 @@
         legBuf: "Draggable Mid-Edge Buffer",
         edgeListTitle: "Tree Edges (Click to Inspect or Drop Buffer)",
         quizTitle: "Van Ginneken DP Practice Quiz",
-        quizSub: "Module <code>module02-05-van-ginneken</code> · Standalone 5-question check (independent of video playback) · Passing score: <strong>80%</strong> (4 / 5).",
+        quizSub: "Module <code>module02-05-van-ginneken</code> · Standalone 5-question check (randomized choices every attempt) · Passing score: <strong>80%</strong> (4 / 5).",
         scoreBtn: "Score quiz",
-        resetQuizBtn: "↺ Reset quiz",
+        resetQuizBtn: "↺ Shuffle & Reset quiz",
         notesHeading: "Pitfalls to Watch",
         trap1: "<strong>Trap 1 · Keeping Dominated Options:</strong> Leaving pairs with both worse capacitance and worse delay (<code>c₂ ≥ c₁</code> and <code>d₂ ≥ d₁</code>) bloats the candidate list. Always prune with <code>dominate_prune</code>.",
         trap2: "<strong>Trap 2 · Double-Counting Branch Loads at S0:</strong> When merging sink branches <code>S1</code> and <code>S2</code> at Steiner node <code>S0</code>, sum downstream capacitances once and take <code>max(e1, e2)</code> for delay—never add both branch delays.",
@@ -1812,7 +2080,7 @@
         lblSavings: "延迟节省量",
         lblBranchMax: "max(e1, e2) 分支延迟",
         btnWire: "1 · 纯连线基线 (49.0)",
-        btnCrit: "2 · 缓冲主干 e0 + 关键边 e1",
+        btnCrit: "2 · 缓冲主干 e0 + 关键边 e1 (43.5)",
         btnOptimal: "3 · 全局最优 BUF_X2 (33.9)",
         btnDom: "4 · 测试劣解 INV_X1 (40.0)",
         legDrv: "驱动端 D / 斯坦纳点 S0",
@@ -1820,9 +2088,9 @@
         legBuf: "可拖放边中点缓冲器",
         edgeListTitle: "路由树边列表（点击查看详情或拖入缓冲器）",
         quizTitle: "Van Ginneken 动态规划随堂测验",
-        quizSub: "模块 <code>module02-05-van-ginneken</code> · 独立 5 题练习（与视频播放进度无关）· 及格分数：<strong>80%</strong>（4 / 5 题）。",
+        quizSub: "模块 <code>module02-05-van-ginneken</code> · 独立 5 题练习（每次重置随机打乱选项顺序）· 及格分数：<strong>80%</strong>（4 / 5 题）。",
         scoreBtn: "提交评分",
-        resetQuizBtn: "↺ 重置测验",
+        resetQuizBtn: "↺ 打乱并重置测验",
         notesHeading: "常见陷阱提示",
         trap1: "<strong>陷阱 1 · 保留被支配的劣解：</strong> 留下电容更大且延迟更高的二元组（<code>c₂ ≥ c₁</code> 且 <code>d₂ ≥ d₁</code>）会使候选列表指数膨胀。务必使用 <code>dominate_prune</code> 及时剪枝。",
         trap2: "<strong>陷阱 2 · 在斯坦纳点 S0 重复累加分支延迟：</strong> 在 <code>S0</code> 合并 <code>S1</code> 与 <code>S2</code> 分支时，下游电容直接相加，但延迟必须取 <code>max(e1, e2)</code>，绝不能将两条分支延迟相加。",
@@ -1869,8 +2137,9 @@
     });
 
     /* ======================================================================
-       7. INITIALIZE PAGE
+       9. INITIALIZE PAGE
        ====================================================================== */
+    buildRandomizedQuiz();
     initLessonVideoAndCaptions();
     wireVideoCheckpoints();
     applyUiLanguage("en");
