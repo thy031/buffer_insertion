@@ -9,121 +9,121 @@ Welcome! Today we meet Van Ginneken, a classic way to decide where to put buffer
 Think of a long hallway where a shout fades away. Buffers are helpers who repeat the message.
 
 3
-00:00:12.500 --> 00:00:19.770
+00:00:12.500 --> 00:00:20.400
 Our net: driver D, branch point S0, and sinks S1 and S2, joined by wires e0, e1 and e2.
 
 4
-00:00:20.020 --> 00:00:26.490
+00:00:20.800 --> 00:00:28.100
 Without buffers: e0 takes 20.0, e1 takes 29.0, e2 takes 25.5.
 
 5
-00:00:26.740 --> 00:00:29.800
+00:00:28.740 --> 00:00:31.750
 The slowest sink decides: 20.0 plus 29.0 is 49.0.
 
 6
-00:00:30.500 --> 00:00:36.110
+00:00:32.000 --> 00:00:38.800
 A buffer is a small amplifier. It adds a little delay of its own, but it hides the long wire behind it.
 
 7
-00:00:37.300 --> 00:00:44.480
+00:00:39.300 --> 00:00:46.300
 Our library has three: BUF_X1, the small one, BUF_X2, the strong one, and INV_X1, an inverter.
 
 8
-00:00:44.730 --> 00:00:49.800
+00:00:46.730 --> 00:00:52.900
 Each option is two numbers: c, the load it shows upstream, and d, the delay.
 
 9
-00:00:50.500 --> 00:00:56.810
+00:00:53.500 --> 00:01:00.600
 Step 1: options. Take edge e1. The wire-only option is c equals 12 and d equals 29.0.
 
 10
-00:00:57.060 --> 00:01:06.920
+00:01:01.060 --> 00:01:12.500
 Now drop a buffer at the midpoint. BUF_X1 gives 4 and 17.5. BUF_X2 gives 6 and 15.9. INV_X1 gives 5 and 19.0.
 
 11
-00:01:07.170 --> 00:01:11.210
+00:01:13.000 --> 00:01:18.100
 So edge e1 has four candidate points. Now build them yourself in the lab!
 
 12
-00:01:12.500 --> 00:01:18.260
+00:01:18.800 --> 00:01:25.600
 Step 2: prune. Plot every option: load across, delay up. Lower and to the left is better.
 
 13
-00:01:19.300 --> 00:01:24.500
+00:01:26.100 --> 00:01:32.100
 Wire-only is worse than BUF_X2 on both load and delay, so it is dominated. Drop it.
 
 14
-00:01:26.800 --> 00:01:32.790
+00:01:32.600 --> 00:01:38.500
 INV_X1 is worse than BUF_X1 on both, so drop it too. Two survivors form the Pareto front.
 
 15
-00:01:33.040 --> 00:01:35.990
+00:01:38.900 --> 00:01:42.400
 Your turn: drag the dominated points into the bin.
 
 16
-00:01:38.500 --> 00:01:45.400
+00:01:43.000 --> 00:01:50.500
 Step 3: best edge. Each edge keeps its minimum-delay survivor. Here that is BUF_X2 on every edge.
 
 17
-00:01:45.650 --> 00:01:56.510
+00:01:50.900 --> 00:02:00.400
 Edge e0 drops from 20.0 to 18.0. e1 drops from 29.0 to 15.9. e2 drops from 25.5 to 14.2.
 
 18
-00:01:56.760 --> 00:01:59.150
+00:02:00.800 --> 00:02:03.600
 Pick the best survivor for each edge in the lab.
 
 19
-00:02:00.500 --> 00:02:07.020
+00:02:04.200 --> 00:02:11.600
 Step 4: net delay. The signal leaves D, crosses e0, then splits and runs down both branches at once.
 
 20
-00:02:07.300 --> 00:02:15.150
+00:02:12.100 --> 00:02:20.400
 Both branches run in parallel, so only the slower one counts: the max of 15.9 and 14.2 is 15.9.
 
 21
-00:02:15.400 --> 00:02:21.230
+00:02:20.900 --> 00:02:27.200
 Total is 18.0 plus 15.9, which is 33.9. Do not add both branches!
 
 22
-00:02:24.500 --> 00:02:33.570
+00:02:27.800 --> 00:02:37.600
 Step 5: improved. Van Ginneken gives 33.9 against 49.0 for the plain wire. That saves 15.1, about 31 percent.
 
 23
-00:02:33.820 --> 00:02:39.300
+00:02:38.100 --> 00:02:44.000
 The wire-only option always stays in the candidate set, so the result can never be worse than the wire.
 
 24
-00:02:39.550 --> 00:02:43.480
+00:02:44.500 --> 00:02:48.600
 Now experiment: place buffers yourself and try to beat the wire!
 
 25
-00:02:44.500 --> 00:02:50.890
+00:02:49.100 --> 00:02:55.100
 In code it is five short lines: build options, prune, take the minimum, combine along the tree, then check.
 
 26
-00:02:51.300 --> 00:02:55.280
+00:02:55.500 --> 00:02:59.600
 The check says best delay must be less than or equal to the wire-only delay.
 
 27
-00:03:00.500 --> 00:03:02.310
+00:03:00.200 --> 00:03:02.100
 Three pitfalls to remember.
 
 28
-00:03:04.800 --> 00:03:08.660
+00:03:02.400 --> 00:03:06.600
 One: keeping dominated options makes the list grow for no reason.
 
 29
-00:03:08.910 --> 00:03:12.720
+00:03:07.000 --> 00:03:10.900
 Two: count the branch loads once at S0, not twice.
 
 30
-00:03:12.970 --> 00:03:15.650
+00:03:11.300 --> 00:03:13.900
 Three: never forget the wire-only option.
 
 31
-00:03:16.500 --> 00:03:21.700
+00:03:14.300 --> 00:03:19.800
 Great job! You can build options, prune them, pick the best and combine to a net delay.
 
 32
-00:03:23.300 --> 00:03:28.150
+00:03:20.300 --> 00:03:25.800
 Up next: slew-driven greedy insertion, where the slew limit decides where buffers go.
