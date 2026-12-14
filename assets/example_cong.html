@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Van Ginneken DP Lite — Interactive EDA Lab</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f8f6f0; color: #1e293b; margin: 0; padding: 16px; }
+    .card { background: #fff; border: 1px solid #d6d3cb; border-radius: 10px; padding: 14px 18px; margin-bottom: 12px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    button { background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 12px; font-weight: 600; cursor: pointer; }
+    button.active, button.primary { background: #0f766e; color: #fff; border-color: #0f766e; }
+    .grid-split { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; }
+    .banner { background: #1e293b; color: #fff; padding: 6px 12px; font-size: 13px; font-weight: 600; border-radius: 4px; margin-bottom: 10px; }
+    pre { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; font-size: 13px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong>Challenges</strong>
+      <span id="challenge-score">0 / 8 cleared</span>
+    </div>
+    <p style="font-size:13px; color:#475569; margin:6px 0 10px;">
+      Pick a challenge and click <b>Start</b>. Drag <b>S0, S1, S2</b> on the grid or click edge midpoints to toggle orange buffers, then click <b>Check</b>.
+    </p>
+    <div class="toolbar" style="margin-bottom:0;">
+      <select id="challenge-select" style="padding:6px; border-radius:6px; border:1px solid #cbd5e1;">
+        <option value="intro_vg">[Intro] Run VG</option>
+        <option value="prune_check">[Step 2] DominatePrune Pareto Front</option>
+        <option value="slew_bound">[Step 4] Clear Slew Limit 8</option>
+      </select>
+      <button onclick="VG_STATE.mode='(none)'; VG_STATE.manualBuffers={e0:false,e1:false,e2:false}; renderGraph();">Start</button>
+      <button class="primary" onclick="checkSolution()">Check</button>
+      <span id="status-badge" style="padding:6px 10px; background:#f1f5f9; border-radius:6px; font-size:13px;">Idle</span>
+    </div>
+  </div>
+
+  <!-- Node & Algorithm Controls matching screenshot -->
+  <div class="toolbar">
+    <button class="node-btn active" onclick="selectNode('S0', this)">S0</button>
+    <button class="node-btn" onclick="selectNode('S1', this)">S1</button>
+    <button class="node-btn" onclick="selectNode('S2', this)">S2</button>
+    <button onclick="nudgeNode(-0.5, 0)">←</button>
+    <button onclick="nudgeNode(0.5, 0)">→</button>
+    <button onclick="nudgeNode(0, 0.5)">↑</button>
+    <button onclick="nudgeNode(0, -0.5)">↓</button>
+    <button onclick="VG_STATE.showCandidates = !VG_STATE.showCandidates; renderGraph();">Show candidates</button>
+    <button onclick="VG_STATE.mode = 'van_ginneken'; renderGraph();">Van Ginneken</button>
+    <button onclick="VG_STATE.mode = 'slew_driven'; renderGraph();">Slew-driven</button>
+    <button onclick="VG_STATE.mode = 'fanout_buffer'; renderGraph();">Fanout buffer</button>
+  </div>
+
+  <div class="grid-split">
+    <div class="card">
+      <div style="font-weight:700; margin-bottom:8px;">Graph</div>
+      <div id="graph-banner" class="banner">slew limit 8</div>
+      <svg id="vg-svg" viewBox="0 0 640 400" style="width:100%; border:1px solid #cbd5e1; border-radius:4px; background:#fff;"></svg>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:700; margin-bottom:8px;">Reference / metrics</div>
+      <pre id="metrics-readout"></pre>
+      <div style="font-size:12px; color:#64748b; margin-top:8px;">
+        <strong>Slide Formula:</strong> <code>Toy total = e0.best + max(e1, e2).best</code><br/>
+        <strong>Python Check:</strong> <code>assert best_delay <= wire_delay</code>
+      </div>
+    </div>
+  </div>
+
+  <script src="vg_main.js"></script>
+  <script>
+    function selectNode(id, btn) {
+      VG_STATE.selectedNode = id;
+      document.querySelectorAll(".node-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderGraph();
+    }
+    function nudgeNode(dx, dy) {
+      const n = VG_STATE.nodes[VG_STATE.selectedNode];
+      n.x = +(n.x + dx).toFixed(1);
+      n.y = +(n.y + dy).toFixed(1);
+      renderGraph();
+    }
+    function checkSolution() {
+      const m = computeVGMetrics();
+      const badge = document.getElementById("status-badge");
+      if (m.vgImproves && m.bufferCount > 0) {
+        badge.textContent = `Cleared! VG (${m.vgTotal}) <= Wire (${m.wireTotal})`;
+        badge.style.background = "#dcfce7";
+        badge.style.color = "#166534";
+        document.getElementById("challenge-score").textContent = "1 / 8 cleared";
+      } else {
+        badge.textContent = "Insert at least 1 buffer so VG <= Wire";
+        badge.style.background = "#fee2e2";
+        badge.style.color = "#991b1b";
+      }
+    }
+  </script>
+</body>
+</html>

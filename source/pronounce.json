@@ -1,0 +1,16 @@
+{
+"BUF_X1": "buffer X one",
+"BUF_X2": "buffer X two",
+"INV_X1": "inverter X one",
+"e0": "e zero",
+"e1": "e one",
+"e2": "e two",
+"S0": "S zero",
+"S1": "S one",
+"S2": "S two",
+"Van Ginneken": "van Ginneken",
+"ps": "picoseconds",
+"wire-only": "wire only",
+"best_delay": "best delay",
+"wire_delay": "wire delay"
+}

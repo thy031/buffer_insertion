@@ -1,0 +1,32 @@
+Welcome! Today we meet Van Ginneken, a classic way to decide where to put buffers on a wire.
+Think of a long hallway where a shout fades away. Buffers are helpers who repeat the message.
+Our net: driver D, branch point S0, and sinks S1 and S2, joined by wires e0, e1 and e2.
+Without buffers: e0 takes 20, e1 takes 29, e2 takes 25.5.
+The slowest sink decides: 20 plus 29 is 49.
+A buffer is a small amplifier. It adds a little delay of its own, but it hides the long wire behind it.
+Our library has three: BUF_X1, the small one, BUF_X2, the strong one, and INV_X1, an inverter.
+Each option is two numbers: c, the load it shows upstream, and d, the delay.
+Step 1: options. Take edge e1. The wire-only option is c equals 12 and d equals 29.
+Now drop a buffer at the midpoint. BUF_X1 gives 4 and 17.5. BUF_X2 gives 6 and 15.9. INV_X1 gives 5 and 19.
+So edge e1 has four candidate points. Now build them yourself in the lab!
+Step 2: prune. Plot every option: load across, delay up. Lower and to the left is better.
+Wire-only is worse than BUF_X2 on both load and delay, so it is dominated. Drop it.
+INV_X1 is worse than BUF_X1 on both, so drop it too. Two survivors form the Pareto front.
+Your turn: drag the dominated points into the bin.
+Step 3: best edge. Each edge keeps its minimum-delay survivor. Here that is BUF_X2 on every edge.
+Edge e0 drops from 20 to 18. e1 drops from 29 to 15.9. e2 drops from 25.5 to 14.2.
+Pick the best survivor for each edge in the lab.
+Step 4: net delay. The signal leaves D, crosses e0, then splits and runs down both branches at once.
+Both branches run in parallel, so only the slower one counts: the max of 15.9 and 14.2 is 15.9.
+Total is 18 plus 15.9, which is 33.9. Do not add both branches!
+Step 5: improved. Van Ginneken gives 33.9 against 49 for the plain wire. That saves 15.1, about 31 percent.
+The wire-only option always stays in the candidate set, so the result can never be worse than the wire.
+Now experiment: place buffers yourself and try to beat the wire!
+In code it is five short lines: build options, prune, take the minimum, combine along the tree, then check.
+The check says best delay must be less than or equal to the wire-only delay.
+Three pitfalls to remember.
+One: keeping dominated options makes the list grow for no reason.
+Two: count the branch loads once at S0, not twice.
+Three: never forget the wire-only option.
+Great job! You can build options, prune them, pick the best and combine to a net delay.
+Up next: slew-driven greedy insertion, where the slew limit decides where buffers go.

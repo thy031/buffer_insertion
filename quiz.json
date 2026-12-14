@@ -1,0 +1,42 @@
+{
+    "module": "module02-05-van-ginneken",
+    "title": "Van Ginneken DP lite",
+    "total_duration": 115.9,
+    "checkpoints": [
+      {
+        "id": "cp1-quiz-prune",
+        "type": "quiz",
+        "at": 45.4,
+        "prompt": "When does dominate_prune discard a candidate option (c2, d2) in favor of (c1, d1)?",
+        "choices": [
+          "When c2 ≥ c1 and d2 ≥ d1 (worse capacitance and worse delay).",
+          "When c2 < c1 and d2 < d1 (smaller capacitance and faster delay).",
+          "Whenever the option includes a mid-edge library buffer.",
+          "Whenever the unbuffered wire-only path is present."
+        ],
+        "answer": 0,
+        "explain": "Any pair with both higher (or equal) capacitance and worse (or equal) delay is strictly dominated and removed from the Pareto front."
+      },
+      {
+        "id": "cp2-quiz-net-delay",
+        "type": "quiz",
+        "at": 64.9,
+        "prompt": "How is total delay approximated on the toy routing tree D → S0 → {S1, S2}?",
+        "choices": [
+          "e0 best + max(e1, e2) best",
+          "e0 best + min(e1, e2) best",
+          "e0 best × e1 best × e2 best",
+          "max(e0, e1, e2) only"
+        ],
+        "answer": 0,
+        "explain": "Signal propagation adds trunk delay e0 to the critical (slower) sink branch max(e1, e2) at split node S0."
+      },
+      {
+        "id": "cp3-lab-buffer",
+        "type": "interactive-drag-lab",
+        "at": 85.9,
+        "lab": "van-ginneken",
+        "goal": "Drag mid-buffers onto e0 and e1 to reduce delay from 49.0 to 33.9 (best_delay <= wire_delay)."
+      }
+    ]
+  }

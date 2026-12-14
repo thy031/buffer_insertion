@@ -1,0 +1,1 @@
+file '/home/teeying/lab3/buffer_l6/scripts/out/slides_audio/slide_01.wav'

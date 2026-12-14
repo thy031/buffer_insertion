@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Van Ginneken DP lite — Lesson Video</title>
+  <style>
+    @font-face{font-family:L;font-weight:400;src:local("Liberation Sans"),local("Arial"),url(file:///usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf)}
+    @font-face{font-family:L;font-weight:700;src:local("Liberation Sans Bold"),local("Arial Bold"),url(file:///usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf)}
+    @font-face{font-family:P;font-weight:500;src:local("Poppins Medium"),local("Segoe UI"),local("Helvetica Neue"),url(file:///usr/share/fonts/truetype/google-fonts/Poppins-Medium.ttf)}
+    @font-face{font-family:P;font-weight:700;src:local("Poppins Bold"),local("Segoe UI Bold"),local("Helvetica Neue Bold"),url(file:///usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf)}
+    @font-face{font-family:M;font-weight:700;src:local("DejaVu Sans Mono Bold"),local("Menlo"),local("Consolas"),url(file:///usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf)}
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #F7FAFF;
+      font-family: L, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg { display: block; }
+  </style>
+</head>
+<body>
+  <svg id="s" xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+
+  <script>
+    // Replaced automatically by build_full.sh when out/timings.json is used
+    const INJECTED_TIMINGS = /*__TIMINGS_JSON__*/null;
+
+    // Synced to final1.mp4 narration boundaries (0.000s – 115.900s)
+    const DEFAULT_SLIDES = [
+      { slide: 1, title: "Van Ginneken", start: 0.000, end: 12.000 },
+      { slide: 2, title: "The idea", start: 12.000, end: 28.000 },
+      { slide: 3, title: "Options", start: 28.000, end: 37.500 },
+      { slide: 4, title: "Prune", start: 37.500, end: 46.000 },
+      { slide: 5, title: "Best edge", start: 46.000, end: 54.500 },
+      { slide: 6, title: "Net delay", start: 54.500, end: 65.500 },
+      { slide: 7, title: "Improved", start: 65.500, end: 74.500 },
+      { slide: 8, title: "Browser lab track", start: 74.500, end: 86.500 },
+      { slide: 9, title: "Implement track", start: 86.500, end: 97.500 },
+      { slide: 10, title: "Pitfalls", start: 97.500, end: 107.500 },
+      { slide: 11, title: "Your turn", start: 107.500, end: 115.900 }
+    ];
+
+    const SLIDES = (INJECTED_TIMINGS && INJECTED_TIMINGS.slides) ? INJECTED_TIMINGS.slides : DEFAULT_SLIDES;
+    const DUR = (INJECTED_TIMINGS && INJECTED_TIMINGS.total_duration)
+      ? INJECTED_TIMINGS.total_duration
+      : SLIDES[SLIDES.length - 1].end;
+
+    /* ============ Animation & SVG Helpers ============ */
+    const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const eo = t => 1 - Math.pow(1 - clamp(t), 3);
+    const ez = t => { t = clamp(t); return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
+    const f1 = n => Math.round(n * 10) / 10;
+    const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    const NAVY = '#0A2A66', BLUE = '#1F5FE0', BLUE2 = '#4A86F5', LB = '#EAF2FF', MB = '#CFE0FF';
+    const GREY = '#5B6F9C', YEL = '#FFC400', YELBG = '#FFF6D6', NEARS = '#E0A800';
+
+    const ctx = document.createElement('canvas').getContext('2d');
+    function meas(s, size, w = 400, f = 'L') {
+      ctx.font = `${w} ${size}px ${f}, sans-serif`;
+      return ctx.measureText(s).width;
+    }
+    const wc = {};
+    function wrap(s, size, w, maxW, f = 'L') {
+      const k = s + size + w + maxW + f;
+      if (wc[k]) return wc[k];
+      const ws = s.split(' '), L = [];
+      let cur = '';
+      for (const x of ws) {
+        const t = cur ? cur + ' ' + x : x;
+        if (meas(t, size, w, f) > maxW && cur) { L.push(cur); cur = x; }
+        else cur = t;
+      }
+      if (cur) L.push(cur);
+      return wc[k] = L;
+    }
+    function T(s, x, y, size, fill, o = {}) {
+      const w = o.w || 400, a = o.a || 'start', f = o.f || 'L';
+      return `<text xml:space="preserve" x="${f1(x)}" y="${f1(y)}" font-family="${f}, sans-serif" font-size="${size}" font-weight="${w}" fill="${fill}" text-anchor="${a}" ${o.x || ''}>${esc(s)}</text>`;
+    }
+    function rect(x, y, w, h, r, fill, ex = '') {
+      return `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="${r}" fill="${fill}" ${ex}/>`;
+    }
+    function circ(x, y, r, fill, ex = '') {
+      return `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="${fill}" ${ex}/>`;
+    }
+    function card(x, y, w, h, fill = '#fff', r = 18, ex = `stroke="${MB}" stroke-width="3"`) {
+      return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" filter="url(#sh)" ${ex}/>`;
+    }
+    function FU(t, t0, inner, d = 0.55) {
+      if (t < t0) return '';
+      const k = eo((t - t0) / d);
+      return `<g opacity="${f1(k * 100) / 100}" transform="translate(0 ${f1((1 - k) * 22)})">${inner}</g>`;
+    }
+    function note(txt, x, y, w, size = 32, o = {}) {
+      const L = wrap(txt, size, 400, w - 60), h = L.length * size * 1.4 + 44;
+      return card(x, y, w, h, o.fill || '#fff', 20) + rect(x, y, 10, h, 5, o.bar || YEL) +
+        L.map((l, i) => T(l, x + 34, y + 44 + i * size * 1.4, size, NAVY)).join('');
+    }
+    function check(x, y, col = BLUE, r = 22) {
+      return circ(x, y, r, col) +
+        `<path d="M ${x - r * 0.45} ${y} L ${x - r * 0.1} ${y + r * 0.38} L ${x + r * 0.5} ${y - r * 0.32}" fill="none" stroke="#fff" stroke-width="${r * 0.22}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
+
+    /* ============ Pip Mascot, Speech Bubbles & Chrome ============ */
+    const BUBBLES_BY_SLIDE = {
+      1: ["Hi! I'm Pip!", 'h'],
+      2: ["(c, d) pairs", 'h'],
+      3: ["Wire + mid-buf", 'h'],
+      4: ["Prune dominated!", 'h'],
+      5: ["Min-delay wins", 'h'],
+      6: ["e0 + max(e1, e2)", 'h'],
+      7: ["Beats wire-only!", 'h'],
+      8: ["Try van-ginneken", 'h'],
+      9: ["best <= wire", 'h'],
+      10: ["3 common bugs!", 'w'],
+      11: ["Your turn!", 'h']
+    };
+
+    const DEFS = `<defs>
+      <filter id="sh" x="-5%" y="-5%" width="110%" height="120%">
+        <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0A2A66" flood-opacity=".10"/>
+      </filter>
+    </defs>`;
+
+    function chrome(t, i) {
+      const sl = SLIDES[i];
+      let s = rect(0, 0, 1920, 1080, 0, '#F7FAFF');
+      // subtle animated background dot grid
+      for (let gx = 60; gx < 1920; gx += 120) {
+        for (let gy = 80; gy < 1080; gy += 120) {
+          s += circ(gx, gy, 2.5, MB, 'opacity=".55"');
+        }
+      }
+      // top progress bar with slide tick markers
+      s += rect(0, 0, 1920, 8, 0, MB) + rect(0, 0, 1920 * clamp(t / DUR), 8, 0, BLUE);
+      SLIDES.forEach((x, k) => {
+        if (k) s += rect(1920 * x.start / DUR - 2, 0, 4, 8, 0, '#fff');
+      });
+      if (i > 0) {
+        s += T(sl.title, 80, 104, 56, NAVY, { w: 700, f: 'P' }) +
+             rect(80, 122, Math.min(meas(sl.title, 56, 700, 'P'), 700), 9, 4, YEL);
+        s += T(String(i + 1).padStart(2, '0') + ' / ' + String(SLIDES.length).padStart(2, '0'),
+               1840, 92, 26, GREY, { w: 700, f: 'P', a: 'end' });
+      }
+      s += T('module02-05-van-ginneken · van-ginneken', 80, 1038, 22, GREY, { w: 700, f: 'M' });
+      return s;
+    }
+
+    function pip(t, mood, x, y, sc = 1) {
+      const bob = Math.sin(t * 3.2) * 4.5;
+      let s = `<g transform="translate(${x} ${f1(y + bob)}) scale(${sc})">`;
+      s += `<ellipse cx="0" cy="${72 - bob}" rx="52" ry="8" fill="#0A2A66" opacity=".1"/>`;
+      s += `<line x1="0" y1="-62" x2="0" y2="-88" stroke="${NEARS}" stroke-width="5"/>` + circ(0, -92, 9, BLUE);
+      s += circ(0, 0, 64, YEL, `stroke="${NEARS}" stroke-width="5"`) +
+           `<ellipse cx="-20" cy="-36" rx="22" ry="9" fill="#fff" opacity=".35"/>`;
+      s += circ(-40, 14, 11, '#FFE08A') + circ(40, 14, 11, '#FFE08A');
+      if (mood === 'w') {
+        s += circ(-21, -6, 9, NAVY) + circ(21, -6, 9, NAVY) +
+             `<path d="M -16 38 Q 0 24 16 38" fill="none" stroke="${NAVY}" stroke-width="6" stroke-linecap="round"/>` +
+             `<line x1="-34" y1="-26" x2="-10" y2="-20" stroke="${NAVY}" stroke-width="5" stroke-linecap="round"/>` +
+             `<line x1="34" y1="-26" x2="10" y2="-20" stroke="${NAVY}" stroke-width="5" stroke-linecap="round"/>`;
+      } else {
+        s += circ(-21, -6, 9, NAVY) + circ(21, -6, 9, NAVY) +
+             circ(-18, -9, 3, '#fff') + circ(24, -9, 3, '#fff') +
+             `<path d="M -20 22 Q 0 42 20 22" fill="none" stroke="${NAVY}" stroke-width="6" stroke-linecap="round"/>`;
+      }
+      return s + '</g>';
+    }
+
+    function bubble(l, text) {
+      const k = eo(l / 0.35), tw = meas(text, 30, 700, 'P') + 56;
+      let s = `<g opacity="${f1(k * 100) / 100}" transform="translate(0 ${f1((1 - k) * 10)})">`;
+      s += rect(1690 - tw, 846, tw, 64, 32, '#fff', `stroke="${BLUE}" stroke-width="5" filter="url(#sh)"`) +
+           `<polygon points="1668,906 1700,906 1706,934" fill="#fff" stroke="${BLUE}" stroke-width="5" stroke-linejoin="round"/>` +
+           rect(1669, 900, 32, 10, 0, '#fff');
+      return s + T(text, 1690 - tw / 2, 889, 30, NAVY, { w: 700, a: 'middle', f: 'P' }) + '</g>';
+    }
+
+    /* ============ Animated Van Ginneken Diagrams ============ */
+    function toyTree(t, x, y, w, h, opts = {}) {
+      let s = card(x, y, w, h, '#fff', 22);
+      for (let gx = x + 60; gx < x + w - 40; gx += 80)
+        s += `<line x1="${gx}" y1="${y + 40}" x2="${gx}" y2="${y + h - 40}" stroke="#F0F5FF" stroke-width="2"/>`;
+      for (let gy = y + 60; gy < y + h - 40; gy += 80)
+        s += `<line x1="${x + 40}" y1="${gy}" x2="${x + w - 40}" y2="${gy}" stroke="#F0F5FF" stroke-width="2"/>`;
+
+      const dx = x + 110, dy = y + h / 2;
+      const s0x = x + w * 0.44, s0y = y + h / 2;
+      const s1x = x + w - 120, s1y = y + h * 0.27;
+      const s2x = x + w - 120, s2y = y + h * 0.73;
+      const hi = opts.highlight;
+
+      // Edges: D -> S0 -> {S1, S2}
+      s += `<line x1="${dx}" y1="${dy}" x2="${s0x}" y2="${s0y}" stroke="${hi ? YEL : BLUE}" stroke-width="10" stroke-linecap="round"/>`;
+      s += `<polyline points="${s0x},${s0y} ${s0x + 90},${s0y} ${s0x + 90},${s1y} ${s1x},${s1y}" fill="none" stroke="${hi ? YEL : BLUE}" stroke-width="9" stroke-linejoin="round"/>`;
+      s += `<polyline points="${s0x},${s0y} ${s0x + 90},${s0y} ${s0x + 90},${s2y} ${s2x},${s2y}" fill="none" stroke="${BLUE2}" stroke-width="9" stroke-linejoin="round"/>`;
+
+      // Animated signal pulse travelling D -> S0 -> S1
+      const pulse = (t * 0.7) % 1;
+      let px, py;
+      if (pulse < 0.45) {
+        const u = pulse / 0.45;
+        px = lerp(dx, s0x, u); py = dy;
+      } else {
+        const u = (pulse - 0.45) / 0.55;
+        px = lerp(s0x, s1x, u); py = u < 0.3 ? s0y : lerp(s0y, s1y, (u - 0.3) / 0.7);
+      }
+      s += circ(px, py, 9, BLUE, 'opacity=".75"');
+
+      // Edge labels
+      s += T('e0', dx + (s0x - dx) / 2, dy - 24, 26, GREY, { w: 700, a: 'middle', f: 'M' });
+      s += T('e1', s0x + 165, s1y - 20, 26, GREY, { w: 700, a: 'middle', f: 'M' });
+      s += T('e2', s0x + 165, s2y + 42, 26, GREY, { w: 700, a: 'middle', f: 'M' });
+
+      // Mid-buffers (yellow/orange triangles)
+      if (opts.buf) {
+        const sc = eo(opts.p || 1);
+        const bx1 = dx + (s0x - dx) * 0.5, by1 = dy;
+        s += `<g transform="translate(${bx1} ${by1}) scale(${sc})">
+                <polygon points="-24,-22 28,0 -24,22" fill="${YEL}" stroke="${NAVY}" stroke-width="4"/>
+                ${T('buf', 0, 46, 22, NAVY, { w: 700, a: 'middle', f: 'M' })}
+              </g>`;
+        const bx2 = s0x + 165, by2 = s1y;
+        s += `<g transform="translate(${bx2} ${by2}) scale(${sc})">
+                <polygon points="-20,-18 24,0 -20,18" fill="${YEL}" stroke="${NAVY}" stroke-width="4"/>
+              </g>`;
+      }
+
+      // Nodes D, S0, S1, S2
+      const node = (nx, ny, lbl, fill) =>
+        circ(nx, ny, 30, fill, `stroke="#fff" stroke-width="4"`) +
+        T(lbl, nx, ny + 9, 24, '#fff', { w: 700, a: 'middle', f: 'P' });
+      s += node(dx, dy, 'D', NAVY) + node(s0x, s0y, 'S0', BLUE) +
+           node(s1x, s1y, 'S1', BLUE2) + node(s2x, s2y, 'S2', BLUE2);
+      return s;
+    }
+
+    function paretoPlot(x, y, w, h, pruned, p) {
+      let s = card(x, y, w, h, '#fff', 22);
+      s += T('(cap, delay) Pareto Front', x + 32, y + 48, 28, NAVY, { w: 700, f: 'P' });
+      const ox = x + 75, oy = y + h - 65, pw = w - 130, ph = h - 145;
+      s += `<line x1="${ox}" y1="${oy}" x2="${ox + pw}" y2="${oy}" stroke="${NAVY}" stroke-width="4"/>`;
+      s += `<line x1="${ox}" y1="${oy}" x2="${ox}" y2="${oy - ph}" stroke="${NAVY}" stroke-width="4"/>`;
+      s += T('capacitance (c)', ox + pw / 2, oy + 44, 22, GREY, { w: 700, a: 'middle' });
+      s += T('delay (d)', ox + 12, oy - ph - 12, 22, GREY, { w: 700 });
+
+      const front = [[0.18, 0.78], [0.45, 0.48], [0.78, 0.22]];
+      const pts = front.map(([cx, cy]) => [ox + cx * pw, oy - cy * ph]);
+      s += `<polyline points="${pts.map(pt => pt.join(',')).join(' ')}" fill="none" stroke="${BLUE}" stroke-width="5"/>`;
+      pts.forEach(([px, py]) => s += circ(px, py, 11, BLUE, `stroke="#fff" stroke-width="3"`));
+
+      // Dominated points crossed out as animation progresses
+      const dom = [[0.52, 0.82], [0.84, 0.62]];
+      const op = pruned ? clamp(1 - p * 1.4, 0.14, 1) : 1;
+      dom.forEach(([cx, cy]) => {
+        const px = ox + cx * pw, py = oy - cy * ph;
+        s += `<g opacity="${f1(op)}">` + circ(px, py, 11, YEL, `stroke="${NAVY}" stroke-width="3"`);
+        if (pruned) {
+          s += `<line x1="${px - 14}" y1="${py - 14}" x2="${px + 14}" y2="${py + 14}" stroke="#D45" stroke-width="5"/>` +
+               `<line x1="${px + 14}" y1="${py - 14}" x2="${px - 14}" y2="${py + 14}" stroke="#D45" stroke-width="5"/>`;
+        }
+        s += '</g>';
+      });
+      return s;
+    }
+
+    /* ============ 11 Slide Scenes ============ */
+    function renderScene(slideNum, t, l) {
+      let s = '';
+      switch (slideNum) {
+        case 1:
+          s += FU(l, 0.1, rect(100, 160, 420, 50, 25, BLUE) + T('module02-05-van-ginneken', 310, 194, 23, '#fff', { w: 700, a: 'middle', f: 'M' }));
+          s += FU(l, 0.3, T('Van Ginneken', 100, 340, 124, NAVY, { w: 700, f: 'P' }));
+          s += FU(l, 0.55, T('DP lite', 100, 475, 112, BLUE, { w: 700, f: 'P' }) + rect(104, 500, 420, 12, 6, YEL));
+          s += FU(l, 1.0, note('Classic dynamic programming for buffer insertion on trees.', 100, 565, 830, 34));
+          s += FU(l, 1.6, rect(100, 725, 260, 46, 23, YELBG, `stroke="${YEL}" stroke-width="3"`) + T('Lab: van-ginneken', 230, 756, 22, NAVY, { w: 700, a: 'middle', f: 'M' }));
+          s += FU(l, 0.4, toyTree(t, 980, 160, 840, 610, { buf: true, p: l / 1.5 }));
+          break;
+
+        case 2:
+          s += FU(l, 0.2, toyTree(t, 80, 180, 860, 600, { buf: l > 2.5, p: (l - 2.5) / 1.5 }));
+          s += FU(l, 0.4, note('1. Build wire-only and mid-buffer options as (c, d) pairs on each edge.', 1000, 180, 820, 30));
+          s += FU(l, 3.8, note('2. dominate_prune keeps only non-dominated Pareto fronts.', 1000, 375, 820, 30, { bar: BLUE }));
+          s += FU(l, 7.2, note('3. Pick minimum delay and sum along D → S0 → {S1, S2}.', 1000, 570, 820, 30, { fill: YELBG }));
+          break;
+
+        case 3:
+          s += toyTree(t, 80, 180, 920, 600, { buf: true, p: l * 1.4 });
+          s += FU(l, 0.3, card(1060, 180, 760, 260, '#fff', 22) +
+            T('Step 1 · Candidate Options', 1100, 240, 32, NAVY, { w: 700, f: 'P' }) +
+            T('• Unbuffered wire-only path', 1100, 305, 28, GREY) +
+            T('• One option per library buffer at mid', 1100, 355, 28, NAVY, { w: 700 }));
+          s += FU(l, 1.0, card(1060, 480, 760, 180, NAVY, 20) +
+            T('options = [wire_opt] + [mid_buf(b) for b in lib]', 1100, 582, 24, YEL, { w: 700, f: 'M' }));
+          break;
+
+        case 4:
+          s += paretoPlot(80, 180, 920, 600, true, l / 2.2);
+          s += FU(l, 0.3, card(1060, 180, 760, 290, '#fff', 22) +
+            T('Step 2 · dominate_prune', 1100, 240, 32, NAVY, { w: 700, f: 'P' }) +
+            T('Drop any pair with worse cap AND worse delay.', 1100, 305, 28, NAVY) +
+            T('Keeps the strict lower-left Pareto frontier.', 1100, 360, 26, GREY));
+          s += FU(l, 0.9, card(1060, 510, 760, 170, YELBG, 20, `stroke="${YEL}" stroke-width="4"`) +
+            T('if c2 >= c1 and d2 >= d1: drop(c2, d2)', 1100, 608, 26, NAVY, { w: 700, f: 'M' }));
+          break;
+
+        case 5:
+          s += toyTree(t, 80, 180, 920, 600, { buf: true, highlight: true, p: 1 });
+          s += FU(l, 0.3, card(1060, 180, 760, 290, '#fff', 22) +
+            T('Step 3 · Best Edge Survivor', 1100, 240, 32, NAVY, { w: 700, f: 'P' }) +
+            T('Each edge keeps its minimum-delay survivor.', 1100, 305, 28, NAVY) +
+            T('Selected mid-buffers shield heavy downstream load.', 1100, 360, 26, GREY));
+          s += FU(l, 0.9, card(1060, 510, 760, 170, NAVY, 20) +
+            T('best_opt = min(front, key=lambda x: x.delay)', 1100, 608, 25, YEL, { w: 700, f: 'M' }));
+          break;
+
+        case 6:
+          s += toyTree(t, 80, 180, 920, 600, { buf: true, highlight: true, p: 1 });
+          s += FU(l, 0.3, card(1060, 180, 760, 310, YELBG, 22, `stroke="${YEL}" stroke-width="4"`) +
+            T('Step 4 · Toy Tree Net Delay', 1100, 240, 32, NAVY, { w: 700, f: 'P' }) +
+            T('Toy total ≈ e0 best + max(e1, e2) best', 1100, 315, 30, BLUE, { w: 700, f: 'M' }) +
+            T('Branching at S0 takes the critical sink path.', 1100, 380, 26, NAVY));
+          s += FU(l, 1.2, note('Sum trunk delay e0 with the slower of branches e1 and e2.', 1060, 530, 760, 28, { bar: BLUE }));
+          break;
+
+        case 7:
+          s += toyTree(t, 80, 180, 920, 600, { buf: true, highlight: true, p: 1 });
+          s += FU(l, 0.3, card(1060, 180, 760, 300, '#fff', 22) + check(1120, 240, BLUE, 24) +
+            T('Step 5 · Monotone Improvement', 1160, 250, 30, NAVY, { w: 700, f: 'P' }) +
+            T('Buffered solution beats or matches wire-only delay.', 1100, 320, 28, NAVY) +
+            T('Wire-only stays in the candidate set as baseline.', 1100, 375, 26, GREY));
+          s += FU(l, 1.0, card(1060, 520, 760, 160, YELBG, 20, `stroke="${YEL}" stroke-width="4"`) +
+            T('assert best_delay <= wire_delay', 1100, 612, 30, NAVY, { w: 700, f: 'M' }));
+          break;
+
+        case 8:
+          s += toyTree(t, 80, 180, 880, 600, { buf: true, highlight: true, p: 1 });
+          [
+            ['1. Open van-ginneken', 'Launch browser lab id: van-ginneken'],
+            ['2. Click Van Ginneken', 'Run dynamic programming buffer solver'],
+            ['3. Confirm delay & buffers', 'Verify improved delay and orange buffers']
+          ].forEach(([a, b], i) => {
+            s += FU(l, 0.3 + i * 1.4, card(1020, 180 + i * 195, 800, 165, '#fff', 20) +
+              check(1075, 262 + i * 195, BLUE, 24) +
+              T(a, 1120, 252 + i * 195, 30, NAVY, { w: 700, f: 'P' }) +
+              T(b, 1120, 298 + i * 195, 25, GREY));
+          });
+          break;
+
+        case 9: {
+          const X = 80, Y = 190, W = 1000, H = 500;
+          s += rect(X, Y, W, H, 22, NAVY) + rect(X, Y, W, 64, 22, '#16408F') + rect(X, Y + 40, W, 24, 0, '#16408F');
+          [0, 1, 2].forEach(i => s += circ(X + 40 + i * 30, Y + 32, 9, ['#FF6B6B', YEL, '#4ADE80'][i]));
+          s += T('van_ginneken.py', X + W - 40, Y + 40, 24, '#9DBBF5', { a: 'end', w: 700, f: 'M' });
+          const code = [
+            'res = van_ginneken_net(data)',
+            'best_delay, wire_delay = res["best"], res["wire"]',
+            'assert best_delay <= wire_delay'
+          ];
+          const act = l < 1.8 ? 0 : (l < 4.5 ? 1 : 2);
+          code.forEach((ln, i) => {
+            const y = Y + 165 + i * 125;
+            if (i === act) s += rect(X + 24, y - 50, W - 48, 82, 14, '#fff', 'opacity=".14"') + rect(X + 24, y - 50, 8, 82, 4, YEL);
+            s += T(ln, X + 60, y, 29, i === act ? YEL : '#fff', { w: 700, f: 'M' });
+          });
+          s += FU(l, 0.4, note('Call van_ginneken_net(data) on the toy tree and verify best_delay ≤ wire_delay.', 1140, 220, 680, 32));
+          s += FU(l, 3.2, note('Track A validates your bottom-up (c, d) propagation and pruning.', 1140, 450, 680, 30, { bar: BLUE }));
+          break;
+        }
+
+        case 10: {
+          const W = 560, Y = 200, H = 540;
+          const traps = [
+            ['1  Dominated options', 'Keeping worse (c, d) pairs bloats the state space.', 'Prune with dominate_prune'],
+            ['2  Branch load math', 'Double-counting sink loads when merging S1 & S2.', 'Sum caps once at S0'],
+            ['3  No wire-only path', 'Forgetting unbuffered wire when buffers add delay.', 'Always include wire-only']
+          ];
+          traps.forEach(([title, desc, fix], i) => {
+            const x = 80 + i * 600;
+            s += FU(l, 0.3 + i * 1.4, card(x, Y, W, H, '#fff', 22) + rect(x, Y, W, 10, 5, YEL) +
+              T(title, x + 32, Y + 72, 33, NAVY, { w: 700, f: 'P' }) +
+              rect(x + 36, Y + 125, W - 72, 180, 16, YELBG, `stroke="${YEL}" stroke-width="3"`) +
+              wrap(desc, 26, 400, W - 112).map((ln, k) => T(ln, x + 56, Y + 180 + k * 38, 26, NAVY)).join('') +
+              check(x + 64, Y + 390, BLUE, 22) + T(fix, x + 102, Y + 400, 26, BLUE, { w: 700 }));
+          });
+          break;
+        }
+
+        case 11: {
+          const R = [
+            ['Build (c, d) options & prune', 'Keep non-dominated fronts along every tree edge.'],
+            ['Pick min-delay survivors', 'Score toy net via e0 best + max(e1, e2) best.'],
+            ['Verify both tracks', 'Confirm best_delay <= wire_delay in lab & code.']
+          ];
+          R.forEach(([a, b], i) => {
+            s += FU(l, 0.3 + i * 0.6, card(100, 190 + i * 135, 1120, 112, '#fff', 22) +
+              check(160, 246 + i * 135, BLUE, 24) +
+              T(a, 210, 238 + i * 135, 34, NAVY, { w: 700, f: 'P' }) +
+              T(b, 210, 278 + i * 135, 26, GREY));
+          });
+          s += FU(l, 2.0, card(100, 625, 1120, 150, YELBG, 22, `stroke="${YEL}" stroke-width="4"`) +
+            T('Your turn', 140, 682, 26, '#B88700', { w: 700 }) +
+            T('Run van-ginneken & test van_ginneken_net(data)', 140, 736, 38, NAVY, { w: 700, f: 'P' }));
+          break;
+        }
+      }
+      return s;
+    }
+
+    window.frame = function(t) {
+      let idx = 0;
+      for (let i = 0; i < SLIDES.length; i++) {
+        if (t >= SLIDES[i].start) idx = i;
+      }
+      const sl = SLIDES[idx];
+      const l = Math.max(0, t - sl.start);
+      const fade = clamp(l / 0.32);
+      const [bubTxt, mood] = BUBBLES_BY_SLIDE[sl.slide] || ["Let's go!", 'h'];
+
+      let svg = DEFS + chrome(t, idx);
+      svg += `<g opacity="${f1(fade * 100) / 100}">` + renderScene(sl.slide, t, l) + '</g>';
+      svg += bubble(l, bubTxt) + pip(t, mood, 1740, 985, 0.95);
+      document.getElementById('s').innerHTML = svg;
+    };
+
+    // Initial preview frame when opened directly in a browser
+    window.frame(0);
+  </script>
+</body>
+</html>

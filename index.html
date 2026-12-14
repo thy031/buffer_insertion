@@ -1,0 +1,1879 @@
+<!doctype html>
+<html lang="en" data-asset-base="../../../../assets/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Van Ginneken DP lite · Buffer Insertion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #E9F7FF;
+      --card: #FFFFFF;
+      --ink: #1F2A5A;
+      --soft: #5C6B9C;
+      --line: #DCE7FF;
+      --pink: #FF5C93;
+      --blue: #3D7BFF;
+      --green: #2BBF7E;
+      --amber: #FFB300;
+      --purple: #9B5DFF;
+      --shadow: 0 12px 30px rgba(31, 42, 90, 0.10);
+      --r: 22px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, #CBEBFF 0%, #EEF9FF 45%, #FFF7DC 100%);
+      min-height: 100vh;
+    }
+    h1, h2, h3 { font-family: 'Fredoka', system-ui, sans-serif; letter-spacing: -0.01em; }
+    code { font-family: 'JetBrains Mono', monospace; }
+
+    /* Native WebVTT Cue Styling */
+    video::cue {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: clamp(15px, 2.5vh, 26px);
+      font-weight: 600;
+      line-height: 1.38;
+      color: #FFFFFF;
+      background: rgba(18, 25, 56, 0.86);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Header */
+    .site-header {
+      background: rgba(255, 255, 255, 0.90);
+      backdrop-filter: blur(10px);
+      border-bottom: 2px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .header-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--ink);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+    .badge-star {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--pink), var(--amber));
+      color: #fff;
+      display: inline-grid;
+      place-items: center;
+      font-size: 0.9rem;
+    }
+    .nav-links { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--soft);
+      font-weight: 700;
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .nav-links a:hover { background: #F1F6FF; color: var(--ink); }
+    .lang-switch { display: flex; background: #EEF3FF; padding: 3px; border-radius: 999px; }
+    .lang-switch button {
+      border: 0;
+      background: transparent;
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--soft);
+      font-family: inherit;
+    }
+    .lang-switch button[aria-selected="true"] {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 2px 6px rgba(31, 42, 90, 0.12);
+    }
+
+    main { max-width: 1140px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+
+    /* Hero */
+    .hero {
+      background: var(--card);
+      border: 3px solid var(--line);
+      border-radius: 28px;
+      padding: 1.75rem 2rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1.5rem;
+    }
+    .eyebrow {
+      display: inline-block;
+      background: #FFE5EF;
+      color: var(--pink);
+      font-weight: 800;
+      font-size: 0.82rem;
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      margin-bottom: 0.6rem;
+    }
+    .hero h1 { margin: 0.2rem 0 0.6rem; font-size: clamp(1.95rem, 4vw, 2.85rem); }
+    .grad-text { color: var(--pink); }
+    @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+      .grad-text {
+        background: linear-gradient(90deg, var(--pink), #FF8E3C, var(--purple));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+    }
+    .lead { color: var(--soft); font-size: 1.02rem; line-height: 1.6; max-width: 78ch; }
+    .formula-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 1rem;
+    }
+    .formula-chip {
+      background: #F4F8FF;
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      padding: 0.45rem 0.85rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    /* Cards & Buttons */
+    .card {
+      background: var(--card);
+      border: 3px solid var(--line);
+      border-radius: var(--r);
+      padding: 1.35rem 1.5rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1.5rem;
+    }
+    .btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 0.6rem 1.15rem;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: inherit;
+      text-decoration: none;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-pink { background: var(--pink); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-amber { background: var(--amber); color: var(--ink); }
+    .btn-purple { background: var(--purple); color: #fff; }
+    .btn-ghost { background: #EEF4FF; color: var(--ink); }
+    .btn-slides {
+      background: #FFF4D2;
+      color: #854D0E;
+      border: 1.5px solid #FDE08D;
+    }
+    .btn-slides:hover { background: #FFECB3; }
+    .btn-sm { padding: 0.44rem 0.92rem; font-size: 0.85rem; }
+
+    /* Video Stage & Caption Mode Controls */
+    .video-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .cap-switch {
+      display: inline-flex;
+      background: #EEF3FF;
+      padding: 3px;
+      border-radius: 999px;
+      border: 1.5px solid var(--line);
+    }
+    .cap-switch button {
+      border: 0;
+      background: transparent;
+      padding: 0.32rem 0.72rem;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      color: var(--soft);
+      font-family: inherit;
+    }
+    .cap-switch button[aria-pressed="true"] {
+      background: var(--blue);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(61, 123, 255, 0.25);
+    }
+    .video-stage {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 3px solid var(--line);
+      background: #0F172A;
+    }
+    .video-stage:fullscreen {
+      border: 0;
+      border-radius: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+    }
+    .video-stage video {
+      width: 100%;
+      max-height: 100%;
+      display: block;
+      background: #0F172A;
+    }
+
+    /* Compulsory Overlay Modal directly on top of the video frame */
+    .video-quiz-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      background: rgba(15, 23, 42, 0.74);
+      backdrop-filter: blur(5px);
+      display: grid;
+      place-items: center;
+      padding: clamp(0.65rem, 2vw, 1.35rem);
+      overflow-y: auto;
+    }
+    .video-quiz-overlay[hidden] {
+      display: none !important;
+    }
+    .vq-modal {
+      width: min(780px, 97%);
+      max-height: 95%;
+      overflow-y: auto;
+      background: rgba(255, 255, 255, 0.98);
+      border: 3px solid var(--pink);
+      border-radius: 22px;
+      padding: clamp(0.95rem, 2vw, 1.35rem);
+      box-shadow: 0 22px 54px rgba(15, 23, 42, 0.55);
+      animation: modalPop 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+    }
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.94) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .vq-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.45rem;
+      flex-wrap: wrap;
+    }
+    .cp-badge {
+      background: var(--pink);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 0.25rem 0.78rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .cp-required-tag {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #9E1B4B;
+      background: #FFE5EF;
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+    }
+    .vq-prompt {
+      font-weight: 800;
+      font-size: clamp(0.96rem, 1.5vw, 1.08rem);
+      margin: 0.35rem 0 0.7rem;
+      color: var(--ink);
+      line-height: 1.4;
+    }
+    .vq-choices {
+      display: grid;
+      gap: 0.42rem;
+      margin-bottom: 0.8rem;
+    }
+    .vq-choice {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      background: #F8FAFF;
+      border: 2px solid var(--line);
+      padding: 0.52rem 0.85rem;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 600;
+      text-align: left;
+      font-family: inherit;
+      color: var(--ink);
+      font-size: clamp(0.85rem, 1.3vw, 0.95rem);
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .vq-choice:hover:not(:disabled) {
+      border-color: var(--blue);
+      background: #EEF4FF;
+    }
+    .vq-choice.is-correct, .quiz-choice.is-correct {
+      border-color: var(--green);
+      background: #E7F9F0;
+      color: #136B44;
+      font-weight: 700;
+    }
+    .vq-choice.is-wrong, .quiz-choice.is-wrong {
+      border-color: var(--pink);
+      background: #FFE9F0;
+      color: #9E1B4B;
+      text-decoration: line-through;
+    }
+    .vq-feedback {
+      padding: 0.55rem 0.85rem;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      background: #F4F8FF;
+      color: var(--ink);
+    }
+    .vq-feedback.ok { background: #D7F7E8; color: #136B44; }
+    .vq-feedback.bad { background: #FFE1EC; color: #9E1B4B; }
+
+    /* Mini Interactive Tree Drag inside Video Overlay */
+    .ov-drag-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 0.85rem;
+      align-items: center;
+      margin: 0.5rem 0 0.85rem;
+    }
+    @media (max-width: 680px) { .ov-drag-grid { grid-template-columns: 1fr; } }
+    .ov-svg {
+      width: 100%;
+      border-radius: 14px;
+      border: 2px solid var(--ink);
+      background: #FFFDF7;
+      touch-action: none;
+      user-select: none;
+      display: block;
+    }
+    .ov-readout {
+      background: #F6F9FF;
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      padding: 0.75rem 0.9rem;
+      font-size: 0.88rem;
+    }
+    .bar-row { margin-bottom: 0.55rem; }
+    .bar-track {
+      height: 14px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 0.2rem;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--blue);
+      border-radius: 999px;
+      transition: width 0.15s ease, background 0.15s ease;
+    }
+
+    /* Checkpoint Bar below video */
+    .checkpoint-bar {
+      margin-top: 0.85rem;
+      padding: 0.75rem 1rem;
+      border-radius: 16px;
+      background: #F6F9FF;
+      border: 2px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+    .cp-pills { display: flex; flex-wrap: wrap; gap: 0.42rem; align-items: center; }
+    .cp-pill {
+      border: 2px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 0.3rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .cp-pill:hover:not(:disabled) { border-color: var(--blue); }
+    .cp-pill.done { background: #D7F7E8; border-color: var(--green); color: #136B44; }
+    .cp-pill.active { background: #FFE5EF; border-color: var(--pink); color: #9E1B4B; }
+    .cp-status-note {
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: var(--soft);
+    }
+    .video-error {
+      margin-top: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-radius: 14px;
+      background: #FFE1EC;
+      color: #9E1B4B;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    /* Interactive Van Ginneken Tree Lab */
+    .metrics-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1rem;
+    }
+    .metric-box {
+      background: #F7FAFF;
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      padding: 0.75rem 1rem;
+    }
+    .metric-lbl { font-size: 0.78rem; font-weight: 700; color: var(--soft); text-transform: uppercase; }
+    .metric-val { font-size: 1.5rem; font-weight: 800; margin-top: 0.15rem; font-family: 'JetBrains Mono', monospace; }
+    .ok-txt { color: var(--green); }
+    .warn-txt { color: #C27800; }
+    .bad-txt { color: var(--pink); }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-bottom: 0.9rem; }
+
+    .step-banner {
+      margin: 0 0 0.9rem;
+      padding: 0.7rem 1rem;
+      border-radius: 14px;
+      background: #F4F8FF;
+      border: 2px solid var(--line);
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--ink);
+    }
+    .lab-split {
+      display: grid;
+      grid-template-columns: 1.38fr 1fr;
+      gap: 1.1rem;
+      align-items: start;
+    }
+    @media (max-width: 840px) { .lab-split { grid-template-columns: 1fr; } }
+    #vg-lab-svg {
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 3px solid var(--ink);
+      background: #FFFDF7;
+      display: block;
+      touch-action: none;
+      user-select: none;
+    }
+    .inspector-box {
+      background: #F9FBFF;
+      border: 2px solid var(--line);
+      border-radius: 18px;
+      padding: 1rem 1.15rem;
+    }
+    .inspector-box h3 { margin: 0 0 0.45rem; font-size: 1.15rem; }
+    .edge-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.55rem;
+    }
+    .edge-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.3rem 0.65rem;
+      border-radius: 10px;
+      background: #EEF4FF;
+      color: var(--ink);
+      cursor: pointer;
+      border: 1.5px solid transparent;
+    }
+    .edge-tag.buf { background: #D7F7E8; color: #136B44; border-color: #9EE8C6; }
+    .edge-tag.sel { border-color: var(--pink); }
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 0.65rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--soft);
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+      margin-right: 0.3rem;
+      vertical-align: middle;
+    }
+
+    /* Full Standalone 5-Question Quiz Section */
+    .quiz-item {
+      background: #F9FBFF;
+      border: 2px solid var(--line);
+      border-radius: 18px;
+      padding: 1.1rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .quiz-prompt { font-weight: 700; margin: 0 0 0.75rem; font-size: 1.02rem; }
+    .quiz-choices { display: grid; gap: 0.45rem; margin-bottom: 0.4rem; }
+    .quiz-choice {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: #fff;
+      border: 2px solid var(--line);
+      padding: 0.55rem 0.85rem;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 600;
+      text-align: left;
+      font-family: inherit;
+      color: var(--ink);
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .quiz-choice:hover:not(:disabled) { border-color: var(--blue); background: #F2F7FF; }
+    .quiz-result {
+      margin-top: 0.55rem;
+      padding: 0.55rem 0.85rem;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: none;
+      line-height: 1.45;
+    }
+    .quiz-result.show { display: block; }
+    .quiz-result.ok { background: #D7F7E8; color: #136B44; }
+    .quiz-result.bad { background: #FFE1EC; color: #9E1B4B; }
+    .quiz-summary {
+      margin-top: 1rem;
+      padding: 0.9rem 1.15rem;
+      border-radius: 16px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      display: none;
+    }
+    .quiz-summary.show { display: block; }
+
+    /* Pitfalls Grid */
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-top: 0.75rem;
+    }
+    .note-pill {
+      border-radius: 18px;
+      padding: 1rem 1.1rem;
+      font-size: 0.93rem;
+      line-height: 1.5;
+    }
+    .note-pill.y { background: #FFF2C6; }
+    .note-pill.g { background: #D7F7E8; }
+    .note-pill.b { background: #DCE8FF; }
+    .note-pill.p { background: #FFE0EC; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#main">
+        <span class="badge-star">★</span>
+        <span data-i18n="brand">Van Ginneken DP lite · Buffer Insertion</span>
+      </a>
+      <nav class="nav-links" aria-label="Section navigation">
+        <a href="#clip" data-i18n="navVideo">Lesson Video</a>
+        <a href="#tool" data-i18n="navTool">Buffer Lab</a>
+        <a href="#quiz" data-i18n="navQuiz">Quiz</a>
+        <a href="#notes" data-i18n="navNotes">Pitfalls</a>
+        <a id="nav-slides-dl" href="van_ginneken_slides.pdf" download title="Download Lesson Slides">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+            <path d="M8 21h8"></path>
+            <path d="M12 17v4"></path>
+            <path d="M12 7v6"></path>
+            <path d="m9.5 10.5 2.5 2.5 2.5-2.5"></path>
+          </svg>
+          <span data-i18n="navSlides">Slides</span>
+        </a>
+      </nav>
+      <div class="lang-switch" role="tablist" aria-label="UI Language">
+        <button type="button" role="tab" data-ui-lang="en" aria-selected="true">English</button>
+        <button type="button" role="tab" data-ui-lang="zh" aria-selected="false">中文</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero">
+      <span class="eyebrow" data-i18n="eyebrow">Module 2 · Lesson 5 · Dynamic Programming Buffering</span>
+      <h1><span data-i18n="titleMain">Van Ginneken DP lite:</span> <span class="grad-text" data-i18n="titleAccent">buffer insertion</span></h1>
+      <p class="lead" data-i18n="heroLead">
+        Insert library buffers (<strong>BUF_X1</strong>, <strong>BUF_X2</strong>, <strong>INV_X1</strong>) on routing tree <strong>D → S0 → {S1, S2}</strong>. Build <code>(c, d)</code> load-delay options, prune dominated pairs with <code>dominate_prune</code>, and beat the unbuffered wire delay of <strong>49.0</strong>.
+      </p>
+      <div class="formula-strip">
+        <span class="formula-chip">dominate_prune: drop (c₂, d₂) if c₂ ≥ c₁ ∧ d₂ ≥ d₁</span>
+        <span class="formula-chip">net_delay = e0_best + max(e1_best, e2_best)</span>
+        <span class="formula-chip">assert best_delay ≤ wire_delay (33.9 ≤ 49.0)</span>
+      </div>
+    </section>
+
+    <!-- Video with External WebVTT Subtitles (English / 中文 / Bilingual) & Interactive Checkpoints -->
+    <section class="card video-panel" id="clip" aria-label="Lesson video">
+      <div class="video-toolbar">
+        <h2 style="margin:0" data-i18n="videoHeading">Lesson Video · Van Ginneken DP lite</h2>
+        <div class="toolbar-actions">
+          <div class="cap-switch" role="group" aria-label="Subtitle Language">
+            <button type="button" data-cap-mode="en" aria-pressed="false">EN</button>
+            <button type="button" data-cap-mode="zh" aria-pressed="false">中文</button>
+            <button type="button" data-cap-mode="bilingual" aria-pressed="true">双语 EN+中</button>
+            <button type="button" data-cap-mode="off" aria-pressed="false">Off</button>
+          </div>
+          <a class="btn btn-slides btn-sm" id="btn-download-slides" href="van_ginneken_slides.pdf" download title="Download Lesson Slides">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+              <path d="M8 21h8"></path>
+              <path d="M12 17v4"></path>
+              <path d="M12 7v6"></path>
+              <path d="m9.5 10.5 2.5 2.5 2.5-2.5"></path>
+            </svg>
+            <span data-i18n="dlSlidesBtn">Slides</span>
+          </a>
+          <button type="button" class="btn btn-ghost btn-sm" id="reset-video" data-i18n="resetVid">↺ Reset</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="stage-fullscreen" data-i18n="stageFs">⛶ Stage Fullscreen</button>
+        </div>
+      </div>
+
+      <div class="video-stage" id="video-stage">
+        <video id="lesson-video" controls preload="metadata" playsinline crossorigin="anonymous"></video>
+        <div class="video-quiz-overlay" id="video-quiz-overlay" hidden></div>
+      </div>
+
+      <div class="checkpoint-bar" id="checkpoint-bar">
+        <div class="cp-pills" id="cp-pills"></div>
+        <span class="cp-status-note" id="cp-progress-text" data-i18n="cpCompulsoryNote">Interactive checkpoints: complete each pop-up to continue</span>
+      </div>
+    </section>
+
+    <!-- Interactive Van Ginneken Buffer Insertion Lab -->
+    <section class="card" id="tool">
+      <h2 style="margin-top:0" data-i18n="labHeading">Interactive Van Ginneken Buffer Lab (D → S0 → {S1, S2})</h2>
+      <p class="lead" data-i18n="labLead">
+        <strong>Drag library buffers</strong> (<code>BUF_X1</code>, <code>BUF_X2</code>, <code>INV_X1</code>) onto edge midpoints <strong>e0</strong>, <strong>e1</strong>, and <strong>e2</strong>—or click an edge to inspect its Pareto-pruned <code>(c, d)</code> candidates and watch total net delay drop from <strong>49.0</strong> down to <strong>33.9</strong>.
+      </p>
+
+      <div class="metrics-bar">
+        <div class="metric-box">
+          <div class="metric-lbl" data-i18n="lblWireDelay">Wire-Only Baseline</div>
+          <div class="metric-val bad-txt" id="m-wire-delay">49.0</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-lbl" data-i18n="lblBestDelay">Current Tree Delay</div>
+          <div class="metric-val warn-txt" id="m-best-delay">49.0</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-lbl" data-i18n="lblSavings">Delay Saved</div>
+          <div class="metric-val ok-txt" id="m-savings">0.0 (0%)</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-lbl" data-i18n="lblBranchMax">max(e1, e2) Delay</div>
+          <div class="metric-val" id="m-branch-max">29.0</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="btn btn-primary" id="btn-vg-wire" data-i18n="btnWire">1 · Unbuffered Wire-Only (49.0)</button>
+        <button type="button" class="btn btn-amber" id="btn-vg-crit" data-i18n="btnCrit">2 · Buffer Trunk e0 + Critical e1 (33.9)</button>
+        <button type="button" class="btn btn-green" id="btn-vg-optimal" data-i18n="btnOptimal">3 · Optimal BUF_X2 on All Edges (33.9)</button>
+        <button type="button" class="btn btn-pink" id="btn-vg-dom" data-i18n="btnDom">4 · Test Dominated INV_X1 (37.0)</button>
+      </div>
+
+      <p class="step-banner" id="step-banner">Unbuffered baseline: e0 = 20.0, e1 = 29.0, e2 = 25.5 → total delay = 20.0 + max(29.0, 25.5) = 49.0.</p>
+
+      <div class="lab-split">
+        <div>
+          <svg id="vg-lab-svg" viewBox="0 0 640 430" aria-label="Van Ginneken routing tree D to S0 to S1 and S2"></svg>
+          <div class="legend-row">
+            <span><i class="legend-dot" style="background:#0A2A66"></i><span data-i18n="legDrv">Driver D / Steiner S0</span></span>
+            <span><i class="legend-dot" style="background:#3D7BFF"></i><span data-i18n="legSink">Sinks S1, S2</span></span>
+            <span><i class="legend-dot" style="background:#FFB300;border:2px solid #854D0E"></i><span data-i18n="legBuf">Draggable Mid-Edge Buffer</span></span>
+          </div>
+        </div>
+
+        <div class="inspector-box">
+          <h3 id="insp-title">Edge e1 (S0 → S1 · Critical)</h3>
+          <p id="insp-math" style="font-family:'JetBrains Mono',monospace;font-size:0.86rem;margin:0.4rem 0 0.85rem;line-height:1.58">
+            active = wire-only (c=12, d=29.0)<br>
+            Pareto survivors: BUF_X1 (4, 17.5), BUF_X2 (6, 15.9)<br>
+            pruned: wire-only (12, 29.0), INV_X1 (5, 19.0)
+          </p>
+          <div class="controls" style="margin-bottom:0.85rem">
+            <button type="button" class="btn btn-ghost btn-sm" data-set-buf="none">Wire-Only</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-set-buf="BUF_X1">BUF_X1</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-set-buf="BUF_X2">BUF_X2</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-set-buf="INV_X1">INV_X1</button>
+          </div>
+          <div style="font-size:0.84rem;font-weight:700;color:var(--soft);text-transform:uppercase" data-i18n="edgeListTitle">
+            Tree Edges (Click to Inspect or Drop Buffer)
+          </div>
+          <div class="edge-list" id="edge-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Standalone 5-Question Quiz Section -->
+    <section class="card" id="quiz">
+      <h2 style="margin-top:0" id="quiz-title">Van Ginneken DP Practice Quiz</h2>
+      <p class="lead" id="quiz-subtitle">
+        Module <code>module02-05-van-ginneken</code> · Standalone 5-question check (independent of video playback) · Passing score: <strong>80%</strong> (4 / 5).
+      </p>
+      <div id="quiz-root"></div>
+      <div style="display:flex;gap:0.65rem;flex-wrap:wrap;align-items:center">
+        <button type="button" class="btn btn-primary" id="score-quiz" data-i18n="scoreBtn">Score quiz</button>
+        <button type="button" class="btn btn-ghost" id="reset-quiz" data-i18n="resetQuizBtn">↺ Reset quiz</button>
+      </div>
+      <div class="quiz-summary" id="quiz-summary"></div>
+    </section>
+
+    <!-- Pitfalls to Watch -->
+    <section class="card" id="notes">
+      <h2 style="margin-top:0" data-i18n="notesHeading">Pitfalls to Watch</h2>
+      <div class="notes-grid">
+        <div class="note-pill y" data-i18n-html="trap1"><strong>Trap 1 · Keeping Dominated Options:</strong> Leaving pairs with both worse capacitance and worse delay (<code>c₂ ≥ c₁</code> and <code>d₂ ≥ d₁</code>) bloats the candidate list. Always prune with <code>dominate_prune</code>.</div>
+        <div class="note-pill p" data-i18n-html="trap2"><strong>Trap 2 · Double-Counting Branch Loads at S0:</strong> When merging sink branches <code>S1</code> and <code>S2</code> at Steiner node <code>S0</code>, sum downstream capacitances once and take <code>max(e1, e2)</code> for delay—never add both branch delays.</div>
+        <div class="note-pill b" data-i18n-html="trap3"><strong>Trap 3 · Forgetting the Wire-Only Path:</strong> Always keep the unbuffered wire-only candidate in the set; on short edges where buffer intrinsic delay exceeds wire savings, wire-only wins and guarantees <code>best_delay ≤ wire_delay</code>.</div>
+        <div class="note-pill g" data-i18n-html="trap4"><strong>Trap 4 · Buffering Non-Critical Branches Without Checking Trunk e0:</strong> Reducing <code>e2</code> from <code>25.5</code> to <code>14.2</code> alone will not lower total delay if critical branch <code>e1</code> remains at <code>29.0</code>.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* ======================================================================
+       1. MEDIA URL RESOLVER, SLIDES RESOLVER & WEBVTT CAPTION WIRING
+       ====================================================================== */
+    const COURSE_ID = "learn_cts";
+    const MODULE_DIR = "module02-05-van-ginneken";
+
+    function localFileUrl(courseId, dir, file) {
+      const depth = document.querySelector("[data-asset-base]");
+      const assetBase = (depth && depth.getAttribute("data-asset-base")) || "../../../../assets/";
+      const prefix = String(assetBase).replace(/assets\/?$/, "course-media/");
+      return `${prefix}${courseId}/${dir}/${file}`;
+    }
+
+    let currentCapMode = "bilingual"; // "en" | "zh" | "bilingual" | "off"
+
+    function applyCaptionMode(mode) {
+      currentCapMode = mode;
+      const video = document.getElementById("lesson-video");
+      if (video && video.textTracks) {
+        for (let i = 0; i < video.textTracks.length; i++) {
+          const tr = video.textTracks[i];
+          if (mode === "off") {
+            tr.mode = "disabled";
+          } else if (mode === "bilingual") {
+            tr.mode = (tr.language === "en" || tr.language === "zh") ? "showing" : "disabled";
+          } else {
+            tr.mode = (tr.language === mode) ? "showing" : "disabled";
+          }
+        }
+      }
+      document.querySelectorAll("[data-cap-mode]").forEach(btn => {
+        btn.setAttribute("aria-pressed", String(btn.dataset.capMode === mode));
+      });
+    }
+
+    async function initLessonVideoAndCaptions() {
+      const video = document.getElementById("lesson-video");
+      const panel = video.closest(".video-panel");
+      if (!video) return;
+
+      const videoCandidates = [
+        "final.mp4",
+        "lesson/final.mp4",
+        "final.mp4",
+        localFileUrl(COURSE_ID, MODULE_DIR, "final.mp4")
+      ];
+
+      const capDirs = ["", "lesson/", "captions/", localFileUrl(COURSE_ID, MODULE_DIR, "")];
+
+      async function findFile(candidates) {
+        for (const dir of capDirs) {
+          for (const fname of candidates) {
+            try {
+              const r = await fetch(`${dir}${fname}`, { method: "HEAD", cache: "no-cache" });
+              if (r.ok) return `${dir}${fname}`;
+            } catch (_) {}
+          }
+        }
+        return candidates[0];
+      }
+
+      const enSrc = await findFile(["lesson/van_ginneken.en.vtt"]);
+      const zhSrc = await findFile(["lesson/van_ginneken.zh.vtt"]);
+      const slidesSrc = await findFile([
+        "van_ginneken_slides.pdf",
+        "lesson/slides.pdf",
+        "van_ginneken_dp.pptx",
+        "slides.pptx"
+      ]);
+
+      // Wire both the header Slides icon and toolbar Slides download button
+      const dlToolbarBtn = document.getElementById("btn-download-slides");
+      const dlNavLink = document.getElementById("nav-slides-dl");
+      [dlToolbarBtn, dlNavLink].forEach(el => {
+        if (el) {
+          el.href = slidesSrc;
+          el.setAttribute("download", slidesSrc.split("/").pop() || "van_ginneken_slides.pdf");
+        }
+      });
+
+      const tracks = [
+        { srclang: "en", label: "English", src: enSrc, def: true },
+        { srclang: "zh", label: "中文",    src: zhSrc, def: false }
+      ];
+
+      tracks.forEach(t => {
+        const el = document.createElement("track");
+        el.kind = "subtitles";
+        el.srclang = t.srclang;
+        el.label = t.label;
+        el.src = t.src;
+        if (t.def) el.default = true;
+        video.appendChild(el);
+      });
+
+      setTimeout(() => applyCaptionMode(currentCapMode), 80);
+      video.addEventListener("loadedmetadata", () => applyCaptionMode(currentCapMode));
+
+      let videoLoaded = false;
+      video.addEventListener("loadeddata", () => { videoLoaded = true; });
+
+      let fi = 0;
+      const tryNextVideo = () => {
+        if (videoLoaded) return;
+        if (fi < videoCandidates.length) {
+          video.src = videoCandidates[fi++];
+          video.load();
+          return;
+        }
+        if (!panel.querySelector(".video-error")) {
+          const err = document.createElement("div");
+          err.className = "video-error";
+          err.innerHTML = uiLang === "zh"
+            ? "未找到视频文件 <code>final1.mp4</code>。请将 <code>index.html</code> 放在 <code>final1.mp4</code>、<code>van_ginneken.en.vtt</code> 和 <code>van_ginneken.zh.vtt</code> 同级目录。"
+            : "Video file <code>final1.mp4</code> not found. Place <code>index.html</code> next to <code>final1.mp4</code>, <code>van_ginneken.en.vtt</code>, and <code>van_ginneken.zh.vtt</code>.";
+          panel.appendChild(err);
+        }
+      };
+
+      video.addEventListener("error", tryNextVideo);
+      tryNextVideo();
+    }
+
+    document.querySelectorAll("[data-cap-mode]").forEach(btn => {
+      btn.addEventListener("click", () => applyCaptionMode(btn.dataset.capMode));
+    });
+
+    /* ======================================================================
+       2. INTERACTIVE VAN GINNEKEN TREE MODEL (USED BY OVERLAY & MAIN LAB)
+       ====================================================================== */
+    const EDGE_DATA = {
+      e0: {
+        labelEn: "e0 (D → S0 · Trunk)",
+        labelZh: "e0 (D → S0 · 主干边)",
+        wire:   { c: 14, d: 20.0 },
+        BUF_X1: { c: 4,  d: 19.2 },
+        BUF_X2: { c: 6,  d: 18.0 },
+        INV_X1: { c: 5,  d: 21.0 },
+        pareto: "BUF_X1 (4, 19.2), BUF_X2 (6, 18.0)",
+        pruned: "wire-only (14, 20.0), INV_X1 (5, 21.0)"
+      },
+      e1: {
+        labelEn: "e1 (S0 → S1 · Critical)",
+        labelZh: "e1 (S0 → S1 · 关键分支)",
+        wire:   { c: 12, d: 29.0 },
+        BUF_X1: { c: 4,  d: 17.5 },
+        BUF_X2: { c: 6,  d: 15.9 },
+        INV_X1: { c: 5,  d: 19.0 },
+        pareto: "BUF_X1 (4, 17.5), BUF_X2 (6, 15.9)",
+        pruned: "wire-only (12, 29.0), INV_X1 (5, 19.0)"
+      },
+      e2: {
+        labelEn: "e2 (S0 → S2 · Side Branch)",
+        labelZh: "e2 (S0 → S2 · 旁路分支)",
+        wire:   { c: 10, d: 25.5 },
+        BUF_X1: { c: 4,  d: 15.4 },
+        BUF_X2: { c: 6,  d: 14.2 },
+        INV_X1: { c: 5,  d: 16.5 },
+        pareto: "BUF_X1 (4, 15.4), BUF_X2 (6, 14.2)",
+        pruned: "wire-only (10, 25.5), INV_X1 (5, 16.5)"
+      }
+    };
+
+    const WIRE_BASELINE = 49.0; // 20.0 + max(29.0, 25.5)
+    let treeBuffers = { e0: "none", e1: "none", e2: "none" };
+    let selectedEdge = "e1";
+    let uiLang = "en";
+
+    function getEdgeStats(edgeId, bufType = treeBuffers[edgeId]) {
+      const info = EDGE_DATA[edgeId];
+      return bufType === "none" ? info.wire : info[bufType];
+    }
+
+    function computeTreeMetrics(bufMap = treeBuffers) {
+      const s0 = getEdgeStats("e0", bufMap.e0);
+      const s1 = getEdgeStats("e1", bufMap.e1);
+      const s2 = getEdgeStats("e2", bufMap.e2);
+      const branchMax = Math.max(s1.d, s2.d);
+      const total = +(s0.d + branchMax).toFixed(1);
+      const saved = +(WIRE_BASELINE - total).toFixed(1);
+      const pct = Math.round((saved / WIRE_BASELINE) * 100);
+      return { s0, s1, s2, branchMax: +branchMax.toFixed(1), total, saved, pct };
+    }
+
+    /* ======================================================================
+       3. COMPULSORY IN-VIDEO OVERLAY CHECKPOINTS (EN & ZH)
+       ====================================================================== */
+    const CHECKPOINTS = [
+      {
+        id: "cp1",
+        time: 26.0,
+        type: "mcq",
+        badgeEn: "Checkpoint 1 · Bottom-Up DP",
+        badgeZh: "检查点 1 · 自底向上动态规划",
+        promptEn: "In Van Ginneken's algorithm on tree D → S0 → {S1, S2}, in which order are candidate (c, d) options computed?",
+        promptZh: "在路由树 D → S0 → {S1, S2} 上运行 Van Ginneken 算法时，候选 (c, d) 负载-延迟选项按什么顺序计算？",
+        choicesEn: [
+          "Bottom-up from sinks S1, S2 → Steiner node S0 → driver D",
+          "Top-down from driver D → S0 → sinks S1, S2",
+          "Sorted alphabetically by edge name"
+        ],
+        choicesZh: [
+          "自底向上：从接收端 S1、S2 → 斯坦纳点 S0 → 驱动端 D",
+          "自顶向下：从驱动端 D → S0 → 接收端 S1、S2",
+          "按边名称的字母顺序计算"
+        ],
+        correct: 0,
+        explainEn: "Correct! Each upstream buffer hides downstream wire load, so we propagate (c, d) sets bottom-up from sinks to driver.",
+        explainZh: "回答正确！上游缓冲器会隔离下游线负载，因此必须从接收端自底向上向驱动端传播 (c, d) 候选集。"
+      },
+      {
+        id: "cp2",
+        time: 54.0,
+        type: "mcq",
+        badgeEn: "Checkpoint 2 · Dominance Pruning",
+        badgeZh: "检查点 2 · 支配剪枝",
+        promptEn: "Option A has (c=6, d=15.9) and Option B has (c=12, d=29.0). What does dominate_prune do to Option B?",
+        promptZh: "候选 A 为 (c=6, d=15.9)，候选 B 为 (c=12, d=29.0)。dominate_prune 会如何处理候选 B？",
+        choicesEn: [
+          "Prunes B because c_B ≥ c_A AND d_B ≥ d_A (strictly dominated)",
+          "Keeps both because B has no buffer area overhead",
+          "Averages A and B into (c=9, d=22.45)"
+        ],
+        choicesZh: [
+          "剪掉 B，因为 c_B ≥ c_A 且 d_B ≥ d_A（被严格支配）",
+          "两者都保留，因为 B 没有缓冲器面积开销",
+          "将 A 和 B 平均为 (c=9, d=22.45)"
+        ],
+        correct: 0,
+        explainEn: "Spot on! Since Option A has both smaller capacitance (6 < 12) and smaller delay (15.9 < 29.0), Option B can never win upstream.",
+        explainZh: "完全正确！候选 A 的电容更小（6 < 12）且延迟更低（15.9 < 29.0），因此候选 B 在上游永远不可能胜出。"
+      },
+      {
+        id: "cp3",
+        time: 82.0,
+        type: "drag_lab",
+        badgeEn: "Checkpoint 3 · Interactive Buffer Challenge",
+        badgeZh: "检查点 3 · 交互式缓冲器挑战",
+        promptEn: "Drag a BUF_X2 onto critical branch e1 (or click the e1 slot) to drop total delay from 49.0 down to ≤ 36.0!",
+        promptZh: "将 BUF_X2 拖到关键分支 e1 上（或点击 e1 插槽），使总延迟从 49.0 降至 ≤ 36.0！"
+      },
+      {
+        id: "cp4",
+        time: 108.0,
+        type: "mcq",
+        badgeEn: "Checkpoint 4 · Final Delay Check",
+        badgeZh: "检查点 4 · 最终延迟验证",
+        promptEn: "With BUF_X2 on e0 (18.0), e1 (15.9), and e2 (14.2), what is the final net delay and what invariant must hold?",
+        promptZh: "当 e0 (18.0)、e1 (15.9) 和 e2 (14.2) 均插入 BUF_X2 时，最终线网延迟是多少？必须满足什么不变式？",
+        choicesEn: [
+          "33.9 (= 18.0 + max(15.9, 14.2)), satisfying best_delay ≤ wire_delay (33.9 ≤ 49.0)",
+          "48.1 (= 18.0 + 15.9 + 14.2), summing both branches",
+          "32.2 (= 18.0 + min(15.9, 14.2)), taking the faster branch"
+        ],
+        choicesZh: [
+          "33.9（= 18.0 + max(15.9, 14.2)），满足 best_delay ≤ wire_delay（33.9 ≤ 49.0）",
+          "48.1（= 18.0 + 15.9 + 14.2），把两条分支延迟相加",
+          "32.2（= 18.0 + min(15.9, 14.2)），取较快分支的延迟"
+        ],
+        correct: 0,
+        explainEn: "Great job! Steiner node S0 waits for the slower branch max(15.9, 14.2) = 15.9, plus trunk 18.0 = 33.9 ≤ 49.0.",
+        explainZh: "太棒了！斯坦纳点 S0 取决于较慢分支 max(15.9, 14.2) = 15.9，加上主干 18.0 等于 33.9 ≤ 49.0。"
+      }
+    ];
+
+    const completedCp = new Set();
+    let activeCpId = null;
+    let lastVideoTime = 0;
+
+    function renderCheckpointPills() {
+      const box = document.getElementById("cp-pills");
+      const prog = document.getElementById("cp-progress-text");
+      if (!box) return;
+      box.innerHTML = "";
+      CHECKPOINTS.forEach((cp, idx) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "cp-pill" + (completedCp.has(cp.id) ? " done" : "") + (activeCpId === cp.id ? " active" : "");
+        const mm = Math.floor(cp.time / 60);
+        const ss = String(Math.floor(cp.time % 60)).padStart(2, "0");
+        b.textContent = `${completedCp.has(cp.id) ? "✓" : "●"} CP${idx + 1} (${mm}:${ss})`;
+        b.addEventListener("click", () => openCheckpointOverlay(cp, true));
+        box.appendChild(b);
+      });
+      if (prog) {
+        prog.textContent = uiLang === "zh"
+          ? `视频内检查点进度：${completedCp.size} / ${CHECKPOINTS.length} 已完成（播放到节点会自动弹出）`
+          : `Video checkpoints: ${completedCp.size} / ${CHECKPOINTS.length} completed (auto-pauses at each mark)`;
+      }
+    }
+
+    function closeCheckpointOverlay(resumePlayback = true) {
+      const overlay = document.getElementById("video-quiz-overlay");
+      const video = document.getElementById("lesson-video");
+      if (overlay) {
+        overlay.hidden = true;
+        overlay.innerHTML = "";
+      }
+      activeCpId = null;
+      renderCheckpointPills();
+      if (resumePlayback && video) {
+        video.play().catch(() => {});
+      }
+    }
+
+    function openCheckpointOverlay(cp, manualOpen = false) {
+      const overlay = document.getElementById("video-quiz-overlay");
+      const video = document.getElementById("lesson-video");
+      if (!overlay) return;
+      if (video && !video.paused) video.pause();
+      activeCpId = cp.id;
+      renderCheckpointPills();
+
+      const badge = uiLang === "zh" ? cp.badgeZh : cp.badgeEn;
+      const prompt = uiLang === "zh" ? cp.promptZh : cp.promptEn;
+      const reqTag = uiLang === "zh" ? "视频内互动检查点" : "In-Video Checkpoint";
+
+      if (cp.type === "mcq") {
+        const choices = uiLang === "zh" ? cp.choicesZh : cp.choicesEn;
+        overlay.innerHTML = `
+          <div class="vq-modal">
+            <div class="vq-head">
+              <span class="cp-badge">${badge}</span>
+              <span class="cp-required-tag">${reqTag}</span>
+            </div>
+            <p class="vq-prompt">${prompt}</p>
+            <div class="vq-choices" id="vq-choices-box"></div>
+            <div class="vq-feedback" id="vq-fb" hidden></div>
+            <div style="display:flex;justify-content:flex-end;gap:0.5rem">
+              ${manualOpen ? `<button type="button" class="btn btn-ghost btn-sm" id="vq-close-btn">${uiLang === "zh" ? "关闭" : "Close"}</button>` : ""}
+              <button type="button" class="btn btn-green btn-sm" id="vq-cont-btn" disabled>${uiLang === "zh" ? "继续观看 ▶" : "Continue Video ▶"}</button>
+            </div>
+          </div>
+        `;
+        overlay.hidden = false;
+        const cBox = overlay.querySelector("#vq-choices-box");
+        const fb = overlay.querySelector("#vq-fb");
+        const contBtn = overlay.querySelector("#vq-cont-btn");
+        const closeBtn = overlay.querySelector("#vq-close-btn");
+        if (closeBtn) closeBtn.addEventListener("click", () => closeCheckpointOverlay(false));
+
+        choices.forEach((txt, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "vq-choice";
+          btn.textContent = `${String.fromCharCode(65 + idx)}. ${txt}`;
+          btn.addEventListener("click", () => {
+            cBox.querySelectorAll(".vq-choice").forEach(x => x.classList.remove("is-wrong", "is-correct"));
+            if (idx === cp.correct) {
+              btn.classList.add("is-correct");
+              fb.hidden = false;
+              fb.className = "vq-feedback ok";
+              fb.textContent = uiLang === "zh" ? cp.explainZh : cp.explainEn;
+              completedCp.add(cp.id);
+              contBtn.disabled = false;
+              renderCheckpointPills();
+            } else {
+              btn.classList.add("is-wrong");
+              fb.hidden = false;
+              fb.className = "vq-feedback bad";
+              fb.textContent = uiLang === "zh" ? "再试一次，提示：自底向上合并负载并取最大延迟。" : "Try again! Hint: propagate bottom-up and prune dominated pairs.";
+            }
+          });
+          cBox.appendChild(btn);
+        });
+
+        contBtn.addEventListener("click", () => closeCheckpointOverlay(true));
+        return;
+      }
+
+      // Interactive mini tree drag checkpoint inside video overlay
+      let ovE1Buf = "none";
+      overlay.innerHTML = `
+        <div class="vq-modal">
+          <div class="vq-head">
+            <span class="cp-badge">${badge}</span>
+            <span class="cp-required-tag">${reqTag}</span>
+          </div>
+          <p class="vq-prompt">${prompt}</p>
+          <div class="ov-drag-grid">
+            <svg class="ov-svg" id="ov-mini-svg" viewBox="0 0 420 230"></svg>
+            <div class="ov-readout">
+              <div class="bar-row">
+                <strong>e0 + e1 (S1): <span id="ov-d1">49.0</span></strong>
+                <div class="bar-track"><div class="bar-fill" id="ov-b1" style="width:100%;background:#FF5C93"></div></div>
+              </div>
+              <div class="bar-row">
+                <strong>e0 + e2 (S2): <span id="ov-d2">45.5</span></strong>
+                <div class="bar-track"><div class="bar-fill" id="ov-b2" style="width:92%;background:#3D7BFF"></div></div>
+              </div>
+              <div style="font-family:'JetBrains Mono',monospace;font-weight:800;margin-top:0.5rem">
+                ${uiLang === "zh" ? "总延迟" : "Total Delay"}: <span id="ov-tot" style="color:#FF5C93">49.0</span> / ≤ 36.0
+              </div>
+            </div>
+          </div>
+          <div class="vq-feedback" id="ov-fb">${uiLang === "zh" ? "拖动金色 BUF_X2 图标到 e1 的虚线圆圈上（或直接点击虚线圆圈）。" : "Drag the amber BUF_X2 triangle onto the dashed e1 slot (or click the slot)."}</div>
+          <div style="display:flex;justify-content:flex-end;gap:0.5rem">
+            ${manualOpen ? `<button type="button" class="btn btn-ghost btn-sm" id="ov-close-btn">${uiLang === "zh" ? "关闭" : "Close"}</button>` : ""}
+            <button type="button" class="btn btn-green btn-sm" id="ov-cont-btn" disabled>${uiLang === "zh" ? "继续观看 ▶" : "Continue Video ▶"}</button>
+          </div>
+        </div>
+      `;
+      overlay.hidden = false;
+
+      const svg = overlay.querySelector("#ov-mini-svg");
+      const contBtn = overlay.querySelector("#ov-cont-btn");
+      const closeBtn = overlay.querySelector("#ov-close-btn");
+      if (closeBtn) closeBtn.addEventListener("click", () => closeCheckpointOverlay(false));
+
+      let palettePos = { x: 82, y: 185 };
+      let dragging = false;
+
+      function renderMiniSvg() {
+        const e1Delay = ovE1Buf === "BUF_X2" ? 15.9 : 29.0;
+        const tot = +(20.0 + Math.max(e1Delay, 25.5)).toFixed(1);
+        const solved = ovE1Buf === "BUF_X2";
+        if (solved) {
+          // Wait: e0=20 + max(15.9, 25.5) = 45.5 if e0 is unbuffered; let's also auto-show e0=BUF_X2 in the mini-demo so total hits 33.9!
+        }
+        const e0Demo = solved ? 18.0 : 20.0;
+        const e2Demo = solved ? 14.2 : 25.5;
+        const finalTot = +(e0Demo + Math.max(e1Delay, e2Demo)).toFixed(1);
+
+        overlay.querySelector("#ov-d1").textContent = (e0Demo + e1Delay).toFixed(1);
+        overlay.querySelector("#ov-d2").textContent = (e0Demo + e2Demo).toFixed(1);
+        overlay.querySelector("#ov-b1").style.width = `${Math.min(100, Math.round(((e0Demo + e1Delay) / 50) * 100))}%`;
+        overlay.querySelector("#ov-b1").style.background = solved ? "#2BBF7E" : "#FF5C93";
+        overlay.querySelector("#ov-b2").style.width = `${Math.min(100, Math.round(((e0Demo + e2Demo) / 50) * 100))}%`;
+        const totEl = overlay.querySelector("#ov-tot");
+        totEl.textContent = finalTot.toFixed(1);
+        totEl.style.color = solved ? "#2BBF7E" : "#FF5C93";
+
+        svg.innerHTML = `
+          <polyline points="45,105 155,105" stroke="#3D7BFF" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <polyline points="155,105 155,52 355,52" stroke="${solved ? '#2BBF7E' : '#FF5C93'}" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <polyline points="155,105 155,155 355,155" stroke="#3D7BFF" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <circle cx="45" cy="105" r="14" fill="#0A2A66"/><text x="45" y="109" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">D</text>
+          <circle cx="155" cy="105" r="13" fill="#3D7BFF"/><text x="155" y="109" text-anchor="middle" fill="#fff" font-size="10" font-weight="800">S0</text>
+          <circle cx="355" cy="52" r="13" fill="#3D7BFF"/><text x="355" y="56" text-anchor="middle" fill="#fff" font-size="10" font-weight="800">S1</text>
+          <circle cx="355" cy="155" r="13" fill="#3D7BFF"/><text x="355" y="159" text-anchor="middle" fill="#fff" font-size="10" font-weight="800">S2</text>
+          <g id="ov-slot-e1" style="cursor:pointer">
+            <circle cx="245" cy="52" r="21" fill="${solved ? '#D7F7E8' : '#FFF7DC'}" stroke="${solved ? '#2BBF7E' : '#FFB300'}" stroke-width="2.5" stroke-dasharray="${solved ? '' : '4 3'}"/>
+            ${solved
+              ? `<polygon points="235,39 235,65 258,52" fill="#FFB300" stroke="#1F2A5A" stroke-width="2"/>`
+              : `<text x="245" y="56" text-anchor="middle" fill="#854D0E" font-size="10" font-weight="800">e1</text>`}
+          </g>
+          <g id="ov-drag-buf" style="cursor:grab">
+            <rect x="${palettePos.x - 44}" y="${palettePos.y - 16}" width="88" height="32" rx="16" fill="#FFB300" stroke="#1F2A5A" stroke-width="2"/>
+            <text x="${palettePos.x}" y="${palettePos.y + 4}" text-anchor="middle" fill="#1F2A5A" font-size="11" font-weight="800">BUF_X2</text>
+          </g>
+        `;
+
+        const slot = svg.querySelector("#ov-slot-e1");
+        if (slot) {
+          slot.addEventListener("click", () => {
+            ovE1Buf = "BUF_X2";
+            finishMiniDemo();
+          });
+        }
+        const dragEl = svg.querySelector("#ov-drag-buf");
+        if (dragEl) {
+          dragEl.addEventListener("pointerdown", e => {
+            dragging = true;
+            dragEl.setPointerCapture(e.pointerId);
+          });
+        }
+      }
+
+      function finishMiniDemo() {
+        completedCp.add(cp.id);
+        contBtn.disabled = false;
+        const fb = overlay.querySelector("#ov-fb");
+        fb.className = "vq-feedback ok";
+        fb.textContent = uiLang === "zh"
+          ? "太棒了！在关键路径插入 BUF_X2 后，总延迟从 49.0 降至 33.9（节省 31%）。"
+          : "Awesome! Buffering the critical path with BUF_X2 drops total net delay from 49.0 to 33.9 (31% faster).";
+        renderCheckpointPills();
+        renderMiniSvg();
+      }
+
+      svg.addEventListener("pointermove", e => {
+        if (!dragging) return;
+        const rect = svg.getBoundingClientRect();
+        palettePos.x = ((e.clientX - rect.left) / rect.width) * 420;
+        palettePos.y = ((e.clientY - rect.top) / rect.height) * 230;
+        renderMiniSvg();
+        if (Math.hypot(palettePos.x - 245, palettePos.y - 52) < 34) {
+          dragging = false;
+          ovE1Buf = "BUF_X2";
+          finishMiniDemo();
+        }
+      });
+      svg.addEventListener("pointerup", () => {
+        dragging = false;
+        palettePos = { x: 82, y: 185 };
+        renderMiniSvg();
+      });
+
+      renderMiniSvg();
+      contBtn.addEventListener("click", () => closeCheckpointOverlay(true));
+    }
+
+    function wireVideoCheckpoints() {
+      const video = document.getElementById("lesson-video");
+      if (!video) return;
+      video.addEventListener("timeupdate", () => {
+        const cur = video.currentTime;
+        if (activeCpId) return;
+        for (const cp of CHECKPOINTS) {
+          if (!completedCp.has(cp.id) && lastVideoTime < cp.time && cur >= cp.time) {
+            lastVideoTime = cur;
+            openCheckpointOverlay(cp, false);
+            return;
+          }
+        }
+        lastVideoTime = cur;
+      });
+    }
+
+    document.getElementById("reset-video").addEventListener("click", () => {
+      const video = document.getElementById("lesson-video");
+      completedCp.clear();
+      lastVideoTime = 0;
+      closeCheckpointOverlay(false);
+      if (video) {
+        video.pause();
+        video.currentTime = 0;
+      }
+    });
+
+    document.getElementById("stage-fullscreen").addEventListener("click", () => {
+      const stage = document.getElementById("video-stage");
+      if (!document.fullscreenElement) {
+        stage.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    });
+
+    /* ======================================================================
+       4. INTERACTIVE VAN GINNEKEN TREE LAB (SVG + DRAG & DROP + PRESETS)
+       ====================================================================== */
+    const EDGE_SLOTS = {
+      e0: { x: 145, y: 205 },
+      e1: { x: 355, y: 95 },
+      e2: { x: 355, y: 315 }
+    };
+
+    const PALETTE_ITEMS = [
+      { type: "BUF_X1", x: 110, y: 392, color: "#3D7BFF" },
+      { type: "BUF_X2", x: 255, y: 392, color: "#FFB300" },
+      { type: "INV_X1", x: 400, y: 392, color: "#9B5DFF" }
+    ];
+
+    let activeDrag = null; // { type, x, y }
+
+    function renderLab() {
+      const m = computeTreeMetrics();
+      document.getElementById("m-wire-delay").textContent = WIRE_BASELINE.toFixed(1);
+      const bestEl = document.getElementById("m-best-delay");
+      bestEl.textContent = m.total.toFixed(1);
+      bestEl.className = "metric-val " + (m.total <= 35.0 ? "ok-txt" : m.total < WIRE_BASELINE ? "warn-txt" : "bad-txt");
+
+      document.getElementById("m-savings").textContent = `${m.saved.toFixed(1)} (${m.pct}%)`;
+      document.getElementById("m-branch-max").textContent = m.branchMax.toFixed(1);
+
+      // Update Inspector
+      const ed = EDGE_DATA[selectedEdge];
+      const activeBuf = treeBuffers[selectedEdge];
+      const st = getEdgeStats(selectedEdge, activeBuf);
+      document.getElementById("insp-title").textContent = uiLang === "zh" ? ed.labelZh : ed.labelEn;
+      document.getElementById("insp-math").innerHTML = uiLang === "zh"
+        ? `当前配置 = <strong>${activeBuf === "none" ? "纯连线 (Wire-Only)" : activeBuf}</strong> (c=${st.c}, d=${st.d.toFixed(1)})<br>` +
+          `Pareto 保留候选: <code>${ed.pareto}</code><br>` +
+          `已剪枝劣解: <code>${ed.pruned}</code>`
+        : `active = <strong>${activeBuf === "none" ? "wire-only" : activeBuf}</strong> (c=${st.c}, d=${st.d.toFixed(1)})<br>` +
+          `Pareto survivors: <code>${ed.pareto}</code><br>` +
+          `pruned: <code>${ed.pruned}</code>`;
+
+      // Update Edge List Pills
+      const listEl = document.getElementById("edge-list");
+      listEl.innerHTML = "";
+      ["e0", "e1", "e2"].forEach(eid => {
+        const b = treeBuffers[eid];
+        const est = getEdgeStats(eid, b);
+        const tag = document.createElement("button");
+        tag.type = "button";
+        tag.className = "edge-tag" + (b !== "none" ? " buf" : "") + (selectedEdge === eid ? " sel" : "");
+        tag.textContent = `${eid}: ${b === "none" ? "wire" : b} (d=${est.d.toFixed(1)})`;
+        tag.addEventListener("click", () => {
+          selectedEdge = eid;
+          renderLab();
+        });
+        listEl.appendChild(tag);
+      });
+
+      // Render Interactive SVG
+      const svg = document.getElementById("vg-lab-svg");
+      const e1Crit = m.s1.d >= m.s2.d;
+
+      let slotHtml = "";
+      ["e0", "e1", "e2"].forEach(eid => {
+        const pos = EDGE_SLOTS[eid];
+        const b = treeBuffers[eid];
+        const stEdge = getEdgeStats(eid, b);
+        const isSel = selectedEdge === eid;
+        const ringColor = isSel ? "#FF5C93" : "#1F2A5A";
+
+        if (b === "none") {
+          slotHtml += `
+            <g class="lab-slot" data-edge="${eid}" style="cursor:pointer">
+              <circle cx="${pos.x}" cy="${pos.y}" r="24" fill="#FFFDF7" stroke="${ringColor}" stroke-width="${isSel ? 3 : 2}" stroke-dasharray="5 4"/>
+              <text x="${pos.x}" y="${pos.y + 4}" text-anchor="middle" fill="#5C6B9C" font-size="11" font-weight="800">${eid}</text>
+              <rect x="${pos.x - 24}" y="${pos.y + 28}" width="48" height="20" rx="10" fill="#EEF4FF" stroke="#DCE7FF"/>
+              <text x="${pos.x}" y="${pos.y + 42}" text-anchor="middle" fill="#1F2A5A" font-size="11" font-weight="800">${stEdge.d.toFixed(1)}</text>
+            </g>
+          `;
+        } else {
+          const isInv = b === "INV_X1";
+          const fillCol = b === "BUF_X2" ? "#FFB300" : b === "BUF_X1" ? "#60A5FA" : "#C084FC";
+          slotHtml += `
+            <g class="lab-slot" data-edge="${eid}" style="cursor:pointer">
+              <text x="${pos.x}" y="${pos.y - 26}" text-anchor="middle" fill="#1F2A5A" font-size="12" font-weight="800">${eid} · ${b}</text>
+              <polygon points="${pos.x - 16},${pos.y - 18} ${pos.x - 16},${pos.y + 18} ${pos.x + 16},${pos.y}" fill="${fillCol}" stroke="${ringColor}" stroke-width="2.5"/>
+              ${isInv ? `<circle cx="${pos.x + 20}" cy="${pos.y}" r="5" fill="#FFFDF7" stroke="${ringColor}" stroke-width="2.2"/>` : ""}
+              <rect x="${pos.x - 26}" y="${pos.y + 24}" width="52" height="21" rx="10" fill="#FFF2C6" stroke="#FFB300" stroke-width="1.8"/>
+              <text x="${pos.x}" y="${pos.y + 38}" text-anchor="middle" fill="#1F2A5A" font-size="11.5" font-weight="800">${stEdge.d.toFixed(1)}</text>
+            </g>
+          `;
+        }
+      });
+
+      let paletteHtml = "";
+      PALETTE_ITEMS.forEach(p => {
+        paletteHtml += `
+          <g class="palette-chip" data-buf-type="${p.type}" style="cursor:grab">
+            <rect x="${p.x - 54}" y="${p.y - 17}" width="108" height="34" rx="17" fill="${p.color}" stroke="#1F2A5A" stroke-width="2"/>
+            <text x="${p.x}" y="${p.y + 4}" text-anchor="middle" fill="${p.type === 'BUF_X2' ? '#1F2A5A' : '#FFFFFF'}" font-size="12" font-weight="800">+ ${p.type}</text>
+          </g>
+        `;
+      });
+
+      let ghostHtml = "";
+      if (activeDrag) {
+        ghostHtml = `
+          <g pointer-events="none" opacity="0.92">
+            <rect x="${activeDrag.x - 52}" y="${activeDrag.y - 17}" width="104" height="34" rx="17" fill="#FFB300" stroke="#FF5C93" stroke-width="2.5"/>
+            <text x="${activeDrag.x}" y="${activeDrag.y + 4}" text-anchor="middle" fill="#1F2A5A" font-size="12" font-weight="800">${activeDrag.type}</text>
+          </g>
+        `;
+      }
+
+      svg.innerHTML = `
+        <!-- Top Delay Pill -->
+        <rect x="20" y="18" width="185" height="32" rx="16" fill="#0A2A66"/>
+        <text x="112" y="38" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="13" font-weight="800">
+          ${uiLang === "zh" ? "总延迟" : "total"}: ${m.total.toFixed(1)} ps
+        </text>
+        <text x="615" y="38" text-anchor="end" fill="#5C6B9C" font-size="12" font-weight="700">
+          ${uiLang === "zh" ? "拖动下方缓冲器到边上，或点击边选中" : "Drag a buffer chip onto e0 / e1 / e2"}
+        </text>
+
+        <!-- Routing Tree Wires -->
+        <polyline points="62,205 225,205" stroke="#3D7BFF" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <polyline points="225,205 225,95 565,95" stroke="${e1Crit ? '#FF5C93' : '#3D7BFF'}" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <polyline points="225,205 225,315 565,315" stroke="${!e1Crit ? '#FF5C93' : '#3D7BFF'}" stroke-width="6" fill="none" stroke-linecap="round"/>
+
+        <!-- Nodes D, S0, S1, S2 -->
+        <circle cx="62" cy="205" r="20" fill="#0A2A66"/>
+        <text x="62" y="210" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800">D</text>
+
+        <circle cx="225" cy="205" r="17" fill="#3D7BFF" stroke="#FFFFFF" stroke-width="2.5"/>
+        <text x="225" y="210" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">S0</text>
+
+        <circle cx="565" cy="95" r="18" fill="#3D7BFF"/>
+        <text x="565" y="100" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">S1</text>
+
+        <circle cx="565" cy="315" r="18" fill="#3D7BFF"/>
+        <text x="565" y="320" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">S2</text>
+
+        ${slotHtml}
+
+        <!-- Draggable Buffer Palette Tray -->
+        <rect x="24" y="362" width="592" height="56" rx="18" fill="#F4F8FF" stroke="#DCE7FF" stroke-width="2"/>
+        <text x="598" y="395" text-anchor="end" fill="#5C6B9C" font-size="11.5" font-weight="700">
+          ${uiLang === "zh" ? "缓冲器库（拖放）" : "Library Cells (Drag)"}
+        </text>
+        ${paletteHtml}
+        ${ghostHtml}
+      `;
+
+      svg.querySelectorAll(".lab-slot").forEach(el => {
+        el.addEventListener("click", () => {
+          selectedEdge = el.dataset.edge;
+          renderLab();
+        });
+      });
+
+      svg.querySelectorAll(".palette-chip").forEach(el => {
+        el.addEventListener("pointerdown", e => {
+          const rect = svg.getBoundingClientRect();
+          activeDrag = {
+            type: el.dataset.bufType,
+            x: ((e.clientX - rect.left) / rect.width) * 640,
+            y: ((e.clientY - rect.top) / rect.height) * 430
+          };
+          svg.setPointerCapture(e.pointerId);
+          renderLab();
+        });
+      });
+    }
+
+    const labSvg = document.getElementById("vg-lab-svg");
+    labSvg.addEventListener("pointermove", e => {
+      if (!activeDrag) return;
+      const rect = labSvg.getBoundingClientRect();
+      activeDrag.x = ((e.clientX - rect.left) / rect.width) * 640;
+      activeDrag.y = ((e.clientY - rect.top) / rect.height) * 430;
+      renderLab();
+    });
+
+    labSvg.addEventListener("pointerup", () => {
+      if (!activeDrag) return;
+      for (const [eid, pos] of Object.entries(EDGE_SLOTS)) {
+        if (Math.hypot(activeDrag.x - pos.x, activeDrag.y - pos.y) < 46) {
+          treeBuffers[eid] = activeDrag.type;
+          selectedEdge = eid;
+          const m = computeTreeMetrics();
+          document.getElementById("step-banner").textContent = uiLang === "zh"
+            ? `已将 ${activeDrag.type} 插入 ${eid} → 当前总延迟 = ${m.total.toFixed(1)}（相比纯连线 49.0 节省 ${m.saved.toFixed(1)}）。`
+            : `Placed ${activeDrag.type} on ${eid} → total delay = ${m.total.toFixed(1)} (saves ${m.saved.toFixed(1)} vs 49.0 wire-only).`;
+          break;
+        }
+      }
+      activeDrag = null;
+      renderLab();
+    });
+
+    document.querySelectorAll("[data-set-buf]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        treeBuffers[selectedEdge] = btn.dataset.setBuf;
+        const m = computeTreeMetrics();
+        document.getElementById("step-banner").textContent = uiLang === "zh"
+          ? `边 ${selectedEdge} 已设为 ${btn.dataset.setBuf === "none" ? "纯连线" : btn.dataset.setBuf} → 总延迟 = ${m.total.toFixed(1)}。`
+          : `Set ${selectedEdge} to ${btn.dataset.setBuf === "none" ? "wire-only" : btn.dataset.setBuf} → total delay = ${m.total.toFixed(1)}.`;
+        renderLab();
+      });
+    });
+
+    document.getElementById("btn-vg-wire").addEventListener("click", () => {
+      treeBuffers = { e0: "none", e1: "none", e2: "none" };
+      selectedEdge = "e1";
+      document.getElementById("step-banner").textContent = uiLang === "zh"
+        ? "纯连线基线：e0 = 20.0，e1 = 29.0，e2 = 25.5 → 总延迟 = 20.0 + max(29.0, 25.5) = 49.0。"
+        : "Unbuffered baseline: e0 = 20.0, e1 = 29.0, e2 = 25.5 → total delay = 20.0 + max(29.0, 25.5) = 49.0.";
+      renderLab();
+    });
+
+    document.getElementById("btn-vg-crit").addEventListener("click", () => {
+      treeBuffers = { e0: "BUF_X2", e1: "BUF_X2", e2: "none" };
+      selectedEdge = "e1";
+      const m = computeTreeMetrics();
+      document.getElementById("step-banner").textContent = uiLang === "zh"
+        ? `在主干 e0 和关键边 e1 插入 BUF_X2：延迟降至 18.0 + max(15.9, 25.5) = ${m.total.toFixed(1)}（仍受未缓冲的 e2=25.5 限制）。`
+        : `Buffered trunk e0 + critical e1 with BUF_X2: delay = 18.0 + max(15.9, 25.5) = ${m.total.toFixed(1)} (now limited by unbuffered e2 = 25.5!).`;
+      renderLab();
+    });
+
+    document.getElementById("btn-vg-optimal").addEventListener("click", () => {
+      treeBuffers = { e0: "BUF_X2", e1: "BUF_X2", e2: "BUF_X2" };
+      selectedEdge = "e1";
+      document.getElementById("step-banner").textContent = uiLang === "zh"
+        ? "全局最优方案：e0、e1、e2 均插入 BUF_X2 → 总延迟 = 18.0 + max(15.9, 14.2) = 33.9 ≤ 49.0（节省 31%）。"
+        : "Optimal DP solution: BUF_X2 on e0, e1, e2 → total delay = 18.0 + max(15.9, 14.2) = 33.9 ≤ 49.0 (31% faster).";
+      renderLab();
+    });
+
+    document.getElementById("btn-vg-dom").addEventListener("click", () => {
+      treeBuffers = { e0: "INV_X1", e1: "INV_X1", e2: "INV_X1" };
+      selectedEdge = "e0";
+      document.getElementById("step-banner").textContent = uiLang === "zh"
+        ? "测试被支配单元 INV_X1：总延迟为 21.0 + max(19.0, 16.5) = 40.0，在每条边上均劣于 BUF_X1 和 BUF_X2。"
+        : "Testing dominated INV_X1: total delay = 21.0 + max(19.0, 16.5) = 40.0 — strictly beaten by BUF_X1 / BUF_X2 on every edge.";
+      renderLab();
+    });
+
+    /* ======================================================================
+       5. STANDALONE 5-QUESTION QUIZ SECTION (BILINGUAL EN / ZH)
+       ====================================================================== */
+    const QUIZ_BANK = [
+      {
+        qEn: "1. In Van Ginneken's buffer insertion DP, what does each candidate pair (c, d) represent at a node?",
+        qZh: "1. 在 Van Ginneken 缓冲器插入动态规划中，节点处的每个候选二元组 (c, d) 分别代表什么？",
+        choicesEn: [
+          "Downstream input capacitance c seen looking into the subtree and worst-case downstream delay d",
+          "Clock frequency c in MHz and die area d in square microns",
+          "Number of buffers c and total wire length d"
+        ],
+        choicesZh: [
+          "向子树看入的下游输入电容 c，以及到接收端的最坏下游延迟 d",
+          "时钟频率 c（MHz）和芯片面积 d（平方微米）",
+          "缓冲器数量 c 和总导线长度 d"
+        ],
+        correct: 0,
+        explainEn: "c is the downstream capacitive load presented to the upstream driver/wire, and d is the maximum delay from that point to any downstream sink.",
+        explainZh: "c 是呈现给上游驱动器或导线的下游负载电容，d 是从该点到任意下游接收端的最大延迟。"
+      },
+      {
+        qEn: "2. Under dominate_prune, when is candidate (c₂, d₂) pruned by another candidate (c₁, d₁)?",
+        qZh: "2. 在 dominate_prune 规则下，什么时候候选 (c₂, d₂) 会被另一个候选 (c₁, d₁) 剪枝淘汰？",
+        choicesEn: [
+          "Whenever c₂ ≥ c₁ AND d₂ ≥ d₁ (both capacitance and delay are worse or equal)",
+          "Whenever c₂ > c₁ OR d₂ > d₁ (either one is larger)",
+          "Only when c₂ == c₁ and d₂ == d₁"
+        ],
+        choicesZh: [
+          "当 c₂ ≥ c₁ 且 d₂ ≥ d₁ 时（电容和延迟均更差或相等）",
+          "只要 c₂ > c₁ 或 d₂ > d₁（任意一项更大）",
+          "仅当 c₂ == c₁ 且 d₂ == d₁ 时"
+        ],
+        correct: 0,
+        explainEn: "A candidate is strictly dominated only when another option has simultaneously smaller-or-equal load c and smaller-or-equal delay d.",
+        explainZh: "只有当另一个选项同时具备更小或相等的负载电容 c 与更小或相等的延迟 d 时，该候选才会被严格支配并剪枝。"
+      },
+      {
+        qEn: "3. Suppose at Steiner node S0, branch e1 has delay 15.9 and branch e2 has delay 14.2, while trunk e0 has delay 18.0. What is the total net delay from D?",
+        qZh: "3. 假设在斯坦纳点 S0 处，分支 e1 延迟为 15.9，分支 e2 延迟为 14.2，主干 e0 延迟为 18.0。从驱动端 D 出发的总线网延迟是多少？",
+        choicesEn: [
+          "33.9 (= 18.0 + max(15.9, 14.2))",
+          "48.1 (= 18.0 + 15.9 + 14.2)",
+          "32.2 (= 18.0 + min(15.9, 14.2))"
+        ],
+        choicesZh: [
+          "33.9（= 18.0 + max(15.9, 14.2)）",
+          "48.1（= 18.0 + 15.9 + 14.2）",
+          "32.2（= 18.0 + min(15.9, 14.2)）"
+        ],
+        correct: 0,
+        explainEn: "At a Steiner branch point, downstream delay is governed by the slower branch max(15.9, 14.2) = 15.9, added to trunk delay 18.0 = 33.9.",
+        explainZh: "在斯坦纳分支点处，下游最坏延迟取决于较慢分支 max(15.9, 14.2) = 15.9，再加上主干延迟 18.0 得到 33.9。"
+      },
+      {
+        qEn: "4. Why must Van Ginneken DP always retain the unbuffered wire-only candidate alongside buffered candidates?",
+        qZh: "4. 为什么 Van Ginneken 动态规划在保留插入缓冲器候选的同时，必须始终保留不插缓冲器的纯连线候选？",
+        choicesEn: [
+          "On short wires where buffer intrinsic delay exceeds RC wire savings, wire-only wins and guarantees best_delay ≤ wire_delay",
+          "Because library buffers cannot drive Steiner nodes",
+          "To force the final tree to have zero buffers"
+        ],
+        choicesZh: [
+          "在短导线上，缓冲器固有延迟可能大于 RC 线延迟节省量，此时纯连线更优，从而保证 best_delay ≤ wire_delay",
+          "因为标准单元库中的缓冲器无法驱动斯坦纳点",
+          "为了强制最终时钟树不包含任何缓冲器"
+        ],
+        correct: 0,
+        explainEn: "Keeping the wire-only option guarantees that buffer insertion never degrades delay worse than the unbuffered baseline.",
+        explainZh: "保留纯连线候选可以保证缓冲器插入后的最优延迟永远不会差于未缓冲基线。"
+      },
+      {
+        qEn: "5. On edge e1, BUF_X2 gives (c=6, d=15.9), BUF_X1 gives (c=4, d=17.5), and INV_X1 gives (c=5, d=19.0). Which option gets pruned?",
+        qZh: "5. 在边 e1 上，BUF_X2 为 (c=6, d=15.9)，BUF_X1 为 (c=4, d=17.5)，INV_X1 为 (c=5, d=19.0)。哪一个候选会被剪枝？",
+        choicesEn: [
+          "INV_X1 (5, 19.0) is pruned because BUF_X1 (4, 17.5) has both lower capacitance and lower delay",
+          "BUF_X2 (6, 15.9) is pruned because c=6 is larger than 4",
+          "BUF_X1 (4, 17.5) is pruned because d=17.5 is larger than 15.9"
+        ],
+        choicesZh: [
+          "INV_X1 (5, 19.0) 会被剪枝，因为 BUF_X1 (4, 17.5) 的电容更小且延迟更低",
+          "BUF_X2 (6, 15.9) 会被剪枝，因为 c=6 大于 4",
+          "BUF_X1 (4, 17.5) 会被剪枝，因为 d=17.5 大于 15.9"
+        ],
+        correct: 0,
+        explainEn: "BUF_X1 (4, 17.5) and BUF_X2 (6, 15.9) form the Pareto frontier (one has lower c, the other lower d), whereas INV_X1 (5, 19.0) is strictly dominated by BUF_X1.",
+        explainZh: "BUF_X1 (4, 17.5) 与 BUF_X2 (6, 15.9) 构成了 Pareto 前沿（一个电容更低，另一个延迟更低），而 INV_X1 (5, 19.0) 被 BUF_X1 严格支配。"
+      }
+    ];
+
+    let userQuizAnswers = {}; // { qIdx: choiceIdx }
+    let quizScored = false;
+
+    function renderQuiz() {
+      const root = document.getElementById("quiz-root");
+      if (!root) return;
+      root.innerHTML = "";
+
+      QUIZ_BANK.forEach((item, qIdx) => {
+        const div = document.createElement("div");
+        div.className = "quiz-item";
+        const qText = uiLang === "zh" ? item.qZh : item.qEn;
+        const choices = uiLang === "zh" ? item.choicesZh : item.choicesEn;
+
+        div.innerHTML = `<p class="quiz-prompt">${qText}</p><div class="quiz-choices"></div><div class="quiz-result"></div>`;
+        const cWrap = div.querySelector(".quiz-choices");
+        const resEl = div.querySelector(".quiz-result");
+
+        choices.forEach((cText, cIdx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "quiz-choice";
+          const picked = userQuizAnswers[qIdx] === cIdx;
+          if (picked && !quizScored) {
+            btn.style.borderColor = "var(--blue)";
+            btn.style.background = "#EEF4FF";
+          }
+          if (quizScored) {
+            btn.disabled = true;
+            if (cIdx === item.correct) btn.classList.add("is-correct");
+            else if (picked) btn.classList.add("is-wrong");
+          }
+          btn.textContent = `${String.fromCharCode(65 + cIdx)}. ${cText}`;
+          btn.addEventListener("click", () => {
+            if (quizScored) return;
+            userQuizAnswers[qIdx] = cIdx;
+            renderQuiz();
+          });
+          cWrap.appendChild(btn);
+        });
+
+        if (quizScored) {
+          const ok = userQuizAnswers[qIdx] === item.correct;
+          resEl.className = "quiz-result show " + (ok ? "ok" : "bad");
+          resEl.textContent = (ok
+            ? (uiLang === "zh" ? "✓ 回答正确！" : "✓ Correct! ")
+            : (uiLang === "zh" ? "✕ 回答错误。" : "✕ Incorrect. ")) + (uiLang === "zh" ? item.explainZh : item.explainEn);
+        }
+
+        root.appendChild(div);
+      });
+    }
+
+    document.getElementById("score-quiz").addEventListener("click", () => {
+      quizScored = true;
+      renderQuiz();
+      let score = 0;
+      QUIZ_BANK.forEach((item, idx) => {
+        if (userQuizAnswers[idx] === item.correct) score++;
+      });
+      const pct = Math.round((score / QUIZ_BANK.length) * 100);
+      const passed = score >= 4;
+      const sumEl = document.getElementById("quiz-summary");
+      sumEl.className = "quiz-summary show";
+      sumEl.style.background = passed ? "#D7F7E8" : "#FFE1EC";
+      sumEl.style.color = passed ? "#136B44" : "#9E1B4B";
+      sumEl.textContent = uiLang === "zh"
+        ? `得分：${score} / ${QUIZ_BANK.length}（${pct}%）· ${passed ? "恭喜通过（≥ 80%）！" : "未达到 80% 及格线，请复习解析后重试。"}`
+        : `Score: ${score} / ${QUIZ_BANK.length} (${pct}%) · ${passed ? "Passed (≥ 80%)!" : "Below 80% passing threshold — review the explanations and try again."}`;
+    });
+
+    document.getElementById("reset-quiz").addEventListener("click", () => {
+      userQuizAnswers = {};
+      quizScored = false;
+      const sumEl = document.getElementById("quiz-summary");
+      sumEl.className = "quiz-summary";
+      sumEl.textContent = "";
+      renderQuiz();
+    });
+
+    /* ======================================================================
+       6. BILINGUAL UI DICTIONARY & LANGUAGE SWITCHER (ENGLISH / 中文)
+       ====================================================================== */
+    const I18N = {
+      en: {
+        brand: "Van Ginneken DP lite · Buffer Insertion",
+        navVideo: "Lesson Video",
+        navTool: "Buffer Lab",
+        navQuiz: "Quiz",
+        navNotes: "Pitfalls",
+        navSlides: "Slides",
+        eyebrow: "Module 2 · Lesson 5 · Dynamic Programming Buffering",
+        titleMain: "Van Ginneken DP lite:",
+        titleAccent: "buffer insertion",
+        heroLead: "Insert library buffers (<strong>BUF_X1</strong>, <strong>BUF_X2</strong>, <strong>INV_X1</strong>) on routing tree <strong>D → S0 → {S1, S2}</strong>. Build <code>(c, d)</code> load-delay options, prune dominated pairs with <code>dominate_prune</code>, and beat the unbuffered wire delay of <strong>49.0</strong>.",
+        videoHeading: "Lesson Video · Van Ginneken DP lite",
+        dlSlidesBtn: "Slides",
+        resetVid: "↺ Reset",
+        stageFs: "⛶ Stage Fullscreen",
+        labHeading: "Interactive Van Ginneken Buffer Lab (D → S0 → {S1, S2})",
+        labLead: "<strong>Drag library buffers</strong> (<code>BUF_X1</code>, <code>BUF_X2</code>, <code>INV_X1</code>) onto edge midpoints <strong>e0</strong>, <strong>e1</strong>, and <strong>e2</strong>—or click an edge to inspect its Pareto-pruned <code>(c, d)</code> candidates and watch total net delay drop from <strong>49.0</strong> down to <strong>33.9</strong>.",
+        lblWireDelay: "Wire-Only Baseline",
+        lblBestDelay: "Current Tree Delay",
+        lblSavings: "Delay Saved",
+        lblBranchMax: "max(e1, e2) Delay",
+        btnWire: "1 · Unbuffered Wire-Only (49.0)",
+        btnCrit: "2 · Buffer Trunk e0 + Critical e1 (33.9)",
+        btnOptimal: "3 · Optimal BUF_X2 on All Edges (33.9)",
+        btnDom: "4 · Test Dominated INV_X1 (40.0)",
+        legDrv: "Driver D / Steiner S0",
+        legSink: "Sinks S1, S2",
+        legBuf: "Draggable Mid-Edge Buffer",
+        edgeListTitle: "Tree Edges (Click to Inspect or Drop Buffer)",
+        quizTitle: "Van Ginneken DP Practice Quiz",
+        quizSub: "Module <code>module02-05-van-ginneken</code> · Standalone 5-question check (independent of video playback) · Passing score: <strong>80%</strong> (4 / 5).",
+        scoreBtn: "Score quiz",
+        resetQuizBtn: "↺ Reset quiz",
+        notesHeading: "Pitfalls to Watch",
+        trap1: "<strong>Trap 1 · Keeping Dominated Options:</strong> Leaving pairs with both worse capacitance and worse delay (<code>c₂ ≥ c₁</code> and <code>d₂ ≥ d₁</code>) bloats the candidate list. Always prune with <code>dominate_prune</code>.",
+        trap2: "<strong>Trap 2 · Double-Counting Branch Loads at S0:</strong> When merging sink branches <code>S1</code> and <code>S2</code> at Steiner node <code>S0</code>, sum downstream capacitances once and take <code>max(e1, e2)</code> for delay—never add both branch delays.",
+        trap3: "<strong>Trap 3 · Forgetting the Wire-Only Path:</strong> Always keep the unbuffered wire-only candidate in the set; on short edges where buffer intrinsic delay exceeds wire savings, wire-only wins and guarantees <code>best_delay ≤ wire_delay</code>.",
+        trap4: "<strong>Trap 4 · Buffering Non-Critical Branches Without Checking Trunk e0:</strong> Reducing <code>e2</code> from <code>25.5</code> to <code>14.2</code> alone will not lower total delay if critical branch <code>e1</code> remains at <code>29.0</code>."
+      },
+      zh: {
+        brand: "Van Ginneken 动态规划精简版 · 缓冲器插入",
+        navVideo: "课程视频",
+        navTool: "缓冲器实验室",
+        navQuiz: "随堂测验",
+        navNotes: "常见陷阱",
+        navSlides: "课件下载",
+        eyebrow: "模块 2 · 第 5 课 · 动态规划缓冲器插入",
+        titleMain: "Van Ginneken DP 精简版：",
+        titleAccent: "缓冲器插入优化",
+        heroLead: "在布线树 <strong>D → S0 → {S1, S2}</strong> 上插入标准单元缓冲器（<strong>BUF_X1</strong>、<strong>BUF_X2</strong>、<strong>INV_X1</strong>），构建 <code>(c, d)</code> 负载-延迟候选集，利用 <code>dominate_prune</code> 剪除被支配解，并将总线网延迟从纯连线的 <strong>49.0</strong> 降至 <strong>33.9</strong>。",
+        videoHeading: "课程视频 · Van Ginneken DP 缓冲器插入",
+        dlSlidesBtn: "下载课件",
+        resetVid: "↺ 重置视频",
+        stageFs: "⛶ 舞台全屏",
+        labHeading: "交互式 Van Ginneken 缓冲器实验室 (D → S0 → {S1, S2})",
+        labLead: "<strong>拖动缓冲器单元</strong>（<code>BUF_X1</code>、<code>BUF_X2</code>、<code>INV_X1</code>）到边中点 <strong>e0</strong>、<strong>e1</strong> 和 <strong>e2</strong> 上——或点击任意边查看 Pareto 剪枝后的 <code>(c, d)</code> 候选集，实时观察总延迟从 <strong>49.0</strong> 降至 <strong>33.9</strong>。",
+        lblWireDelay: "纯连线基线延迟",
+        lblBestDelay: "当前树总延迟",
+        lblSavings: "延迟节省量",
+        lblBranchMax: "max(e1, e2) 分支延迟",
+        btnWire: "1 · 纯连线基线 (49.0)",
+        btnCrit: "2 · 缓冲主干 e0 + 关键边 e1",
+        btnOptimal: "3 · 全局最优 BUF_X2 (33.9)",
+        btnDom: "4 · 测试劣解 INV_X1 (40.0)",
+        legDrv: "驱动端 D / 斯坦纳点 S0",
+        legSink: "接收端 S1, S2",
+        legBuf: "可拖放边中点缓冲器",
+        edgeListTitle: "路由树边列表（点击查看详情或拖入缓冲器）",
+        quizTitle: "Van Ginneken 动态规划随堂测验",
+        quizSub: "模块 <code>module02-05-van-ginneken</code> · 独立 5 题练习（与视频播放进度无关）· 及格分数：<strong>80%</strong>（4 / 5 题）。",
+        scoreBtn: "提交评分",
+        resetQuizBtn: "↺ 重置测验",
+        notesHeading: "常见陷阱提示",
+        trap1: "<strong>陷阱 1 · 保留被支配的劣解：</strong> 留下电容更大且延迟更高的二元组（<code>c₂ ≥ c₁</code> 且 <code>d₂ ≥ d₁</code>）会使候选列表指数膨胀。务必使用 <code>dominate_prune</code> 及时剪枝。",
+        trap2: "<strong>陷阱 2 · 在斯坦纳点 S0 重复累加分支延迟：</strong> 在 <code>S0</code> 合并 <code>S1</code> 与 <code>S2</code> 分支时，下游电容直接相加，但延迟必须取 <code>max(e1, e2)</code>，绝不能将两条分支延迟相加。",
+        trap3: "<strong>陷阱 3 · 遗漏纯连线（Wire-Only）路径：</strong> 候选集中必须始终保留未插缓冲器的纯连线方案；在短线上缓冲器固有延迟大于线延迟节省量，纯连线胜出并保证 <code>best_delay ≤ wire_delay</code>。",
+        trap4: "<strong>陷阱 4 · 只优化非关键分支而忽略关键路径：</strong> 如果关键分支 <code>e1</code> 仍停留在 <code>29.0</code>，单独把旁路 <code>e2</code> 从 <code>25.5</code> 降到 <code>14.2</code> 无法降低总线网延迟。"
+      }
+    };
+
+    function applyUiLanguage(lang) {
+      uiLang = lang === "zh" ? "zh" : "en";
+      document.documentElement.lang = uiLang;
+      const dict = I18N[uiLang];
+
+      document.querySelectorAll("[data-ui-lang]").forEach(btn => {
+        btn.setAttribute("aria-selected", String(btn.dataset.uiLang === uiLang));
+      });
+
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.dataset.i18n;
+        if (dict[key]) el.textContent = dict[key];
+      });
+
+      document.querySelectorAll("[data-i18n-html]").forEach(el => {
+        const key = el.dataset.i18nHtml;
+        if (dict[key]) el.innerHTML = dict[key];
+      });
+
+      const heroLeadEl = document.querySelector('[data-i18n="heroLead"]');
+      if (heroLeadEl) heroLeadEl.innerHTML = dict.heroLead;
+
+      const labLeadEl = document.querySelector('[data-i18n="labLead"]');
+      if (labLeadEl) labLeadEl.innerHTML = dict.labLead;
+
+      document.getElementById("quiz-title").textContent = dict.quizTitle;
+      document.getElementById("quiz-subtitle").innerHTML = dict.quizSub;
+
+      renderCheckpointPills();
+      renderLab();
+      renderQuiz();
+    }
+
+    document.querySelectorAll("[data-ui-lang]").forEach(btn => {
+      btn.addEventListener("click", () => applyUiLanguage(btn.dataset.uiLang));
+    });
+
+    /* ======================================================================
+       7. INITIALIZE PAGE
+       ====================================================================== */
+    initLessonVideoAndCaptions();
+    wireVideoCheckpoints();
+    applyUiLanguage("en");
+  </script>
+</body>
+</html>

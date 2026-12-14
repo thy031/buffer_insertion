@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Van Ginneken DP lite — Lesson Video</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #ffffff;
+      color: #111827;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .stage {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      padding: 84px 108px;
+    }
+    .watermark {
+      position: absolute;
+      right: 54px;
+      bottom: 34px;
+      font-size: 20px;
+      color: #9ca3af;
+      letter-spacing: 0.01em;
+    }
+    .footer-caption {
+      position: absolute;
+      left: 108px;
+      bottom: 64px;
+      font-size: 28px;
+      color: #6b7280;
+    }
+
+    /* Title / Outro Center Layout */
+    .center-slide {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding-bottom: 60px;
+    }
+    .center-slide h1 {
+      font-size: 76px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #111827;
+      margin-bottom: 24px;
+    }
+    .center-slide p {
+      font-size: 40px;
+      color: #374151;
+      max-width: 1320px;
+      line-height: 1.4;
+    }
+    .badge-row {
+      display: flex;
+      gap: 16px;
+      margin-top: 36px;
+    }
+    .badge {
+      background: #f0fdfa;
+      border: 1.5px solid #99f6e4;
+      color: #0f766e;
+      font-size: 24px;
+      font-weight: 600;
+      padding: 10px 22px;
+      border-radius: 999px;
+    }
+
+    /* Bullet Slide Layout */
+    .bullet-slide h2 {
+      font-size: 64px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 48px;
+    }
+    .bullet-slide ul {
+      list-style: disc;
+      padding-left: 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+      max-width: 1550px;
+    }
+    .bullet-slide li {
+      font-size: 42px;
+      line-height: 1.38;
+      color: #1f2937;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .bullet-slide code {
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      padding: 3px 12px;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 36px;
+      color: #0f766e;
+    }
+
+    /* Teal Walkthrough Card Layout */
+    .card-slide h2 {
+      font-size: 60px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 36px;
+    }
+    .card {
+      width: 1120px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #ffffff;
+      box-shadow: 0 10px 30px rgba(17, 24, 39, 0.06);
+    }
+    .card-header {
+      background: #0d6e6e;
+      color: #ffffff;
+      padding: 24px 32px;
+    }
+    .card-kicker {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.85;
+      margin-bottom: 6px;
+    }
+    .card-title {
+      font-size: 36px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .card-sub {
+      font-size: 19px;
+      opacity: 0.9;
+    }
+    .card-body {
+      display: grid;
+      grid-template-columns: 540px 1fr;
+      gap: 28px;
+      padding: 28px 32px 32px;
+      min-height: 490px;
+      background: #fafafa;
+    }
+    .viz-box {
+      position: relative;
+      background: #ffffff;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .metric-pill {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      background: #1f2937;
+      color: #ffffff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 18px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 8px;
+    }
+    .explain-box {
+      background: #ffffff;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 24px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .explain-box h3 {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: #111827;
+    }
+    .explain-box p {
+      font-size: 22px;
+      line-height: 1.45;
+      color: #374151;
+      margin-bottom: 16px;
+    }
+    .explain-box ul {
+      padding-left: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .explain-box li {
+      font-size: 20px;
+      color: #374151;
+      line-height: 1.35;
+    }
+    .code-strip {
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 19px;
+      color: #111827;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="app"></div>
+
+  <script>
+    // Replaced automatically by build_full.sh when out/timings.json is used
+    const INJECTED_TIMINGS = /*__TIMINGS_JSON__*/null;
+
+    // Synced to your WebVTT cue boundaries (0.000s – 80.544s)
+    const DEFAULT_SLIDES = [
+      { slide: 1, title: "Van Ginneken", start: 0.000, end: 6.312 },
+      { slide: 2, title: "The idea", start: 6.312, end: 20.040 },
+      { slide: 3, title: "Options", start: 20.040, end: 25.320 },
+      { slide: 4, title: "Prune", start: 25.320, end: 29.832 },
+      { slide: 5, title: "Best edge", start: 29.832, end: 34.344 },
+      { slide: 6, title: "Net delay", start: 34.344, end: 41.904 },
+      { slide: 7, title: "Improved", start: 41.904, end: 47.160 },
+      { slide: 8, title: "Browser lab track", start: 47.160, end: 56.856 },
+      { slide: 9, title: "Implement track", start: 56.856, end: 68.064 },
+      { slide: 10, title: "Pitfalls", start: 68.064, end: 75.864 },
+      { slide: 11, title: "Your turn", start: 75.864, end: 80.544 }
+    ];
+
+    const SLIDES = (INJECTED_TIMINGS && INJECTED_TIMINGS.slides) ? INJECTED_TIMINGS.slides : DEFAULT_SLIDES;
+
+    function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+
+    function treeSVG(mode, p) {
+      const showBuf = ["opts", "prune", "best", "net", "win", "lab"].includes(mode);
+      const showPruned = ["prune", "best", "net", "win"].includes(mode);
+      const highlightPath = ["best", "net", "win", "lab"].includes(mode);
+      const bufScale = showBuf ? (0.4 + 0.6 * clamp01(p * 2)) : 0;
+
+      return `
+        <svg viewBox="0 0 480 420" width="460" height="400">
+          <!-- Background Grid -->
+          <g stroke="#f1f5f9" stroke-width="1.5">
+            <line x1="40" y1="70" x2="440" y2="70"/><line x1="40" y1="150" x2="440" y2="150"/>
+            <line x1="40" y1="230" x2="440" y2="230"/><line x1="40" y1="310" x2="440" y2="310"/>
+            <line x1="90" y1="40" x2="90" y2="380"/><line x1="210" y1="40" x2="210" y2="380"/>
+            <line x1="330" y1="40" x2="330" y2="380"/><line x1="420" y1="40" x2="420" y2="380"/>
+          </g>
+
+          <!-- Edges: D -> S0 -> {S1, S2} -->
+          <line x1="80" y1="210" x2="220" y2="210" stroke="${highlightPath ? '#f59e0b' : '#0d6e6e'}" stroke-width="6" stroke-linecap="round"/>
+          <polyline points="220,210 290,210 290,115 395,115" fill="none" stroke="${highlightPath ? '#f59e0b' : '#0d6e6e'}" stroke-width="5" stroke-linejoin="round"/>
+          <polyline points="220,210 290,210 290,305 395,305" fill="none" stroke="#3b82f6" stroke-width="5" stroke-linejoin="round"/>
+
+          <!-- Edge labels -->
+          <text x="145" y="192" font-size="16" font-weight="700" fill="#475569">e0</text>
+          <text x="332" y="102" font-size="16" font-weight="700" fill="#475569">e1</text>
+          <text x="332" y="330" font-size="16" font-weight="700" fill="#475569">e2</text>
+
+          <!-- Mid-edge Buffers (orange triangles) -->
+          ${showBuf ? `
+            <g transform="translate(150, 210) scale(${bufScale})">
+              <polygon points="-14,-14 16,0 -14,14" fill="#f97316" stroke="#9a3412" stroke-width="2"/>
+              <text x="-18" y="32" font-size="13" font-weight="700" fill="#c2410c">buf</text>
+            </g>
+            <g transform="translate(340, 115) scale(${bufScale})">
+              <polygon points="-12,-12 14,0 -12,12" fill="#f97316" stroke="#9a3412" stroke-width="2"/>
+            </g>
+          ` : ''}
+
+          <!-- Pareto (c, d) mini-plot overlay in bottom-left -->
+          <g transform="translate(46, 265)">
+            <rect x="0" y="0" width="165" height="115" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+            <line x1="22" y1="95" x2="150" y2="95" stroke="#64748b" stroke-width="1.5"/>
+            <line x1="22" y1="95" x2="22" y2="18" stroke="#64748b" stroke-width="1.5"/>
+            <text x="128" y="109" font-size="11" fill="#475569">cap</text>
+            <text x="6" y="26" font-size="11" fill="#475569">del</text>
+            <!-- Non-dominated frontier points -->
+            <circle cx="42" cy="34" r="5" fill="#0d6e6e"/>
+            <circle cx="78" cy="54" r="5" fill="#0d6e6e"/>
+            <circle cx="122" cy="78" r="5" fill="#0d6e6e"/>
+            <polyline points="42,34 78,54 122,78" fill="none" stroke="#0d6e6e" stroke-width="2"/>
+            <!-- Dominated points -->
+            ${!showPruned ? `
+              <circle cx="94" cy="32" r="5" fill="#ef4444"/>
+              <circle cx="132" cy="48" r="5" fill="#ef4444"/>
+            ` : `
+              <g opacity="${Math.max(0.15, 1 - p * 1.5)}">
+                <circle cx="94" cy="32" r="5" fill="#ef4444"/>
+                <line x1="88" y1="26" x2="100" y2="38" stroke="#dc2626" stroke-width="2"/>
+                <line x1="100" y1="26" x2="88" y2="38" stroke="#dc2626" stroke-width="2"/>
+              </g>
+            `}
+          </g>
+
+          <!-- Pins: D, S0, S1, S2 -->
+          <g>
+            <circle cx="80" cy="210" r="14" fill="#1e293b"/>
+            <text x="80" y="215" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">D</text>
+
+            <circle cx="220" cy="210" r="14" fill="#0d6e6e"/>
+            <text x="220" y="215" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">S0</text>
+
+            <circle cx="395" cy="115" r="14" fill="#2563eb"/>
+            <text x="395" y="120" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">S1</text>
+
+            <circle cx="395" cy="305" r="14" fill="#2563eb"/>
+            <text x="395" y="310" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">S2</text>
+          </g>
+        </svg>
+      `;
+    }
+
+    function renderCardSlide({ title, stepNum, stepTag, subtitle, bodyText, bullets, pill, metric, mode, p }) {
+      return `
+        <div class="card-slide">
+          <h2>${title}</h2>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-kicker">VAN GINNEKEN DP LITE</div>
+              <div class="card-title">${title}</div>
+              <div class="card-sub">Step ${stepNum} / 5 · ${stepTag} · module02-05-van-ginneken</div>
+            </div>
+            <div class="card-body">
+              <div class="viz-box">
+                <div class="metric-pill">${metric}</div>
+                ${treeSVG(mode, p)}
+              </div>
+              <div class="explain-box">
+                <div>
+                  <h3>Explanation</h3>
+                  <p>${bodyText}</p>
+                  <ul>${bullets.map(b => `<li>${b}</li>`).join("")}</ul>
+                </div>
+                <div class="code-strip">${pill}</div>
+              </div>
+            </div>
+          </div>
+          <div class="footer-caption">${subtitle}</div>
+        </div>
+      `;
+    }
+
+    function bulletReveal(items, p) {
+      return items.map((item, i) => {
+        const threshold = (i / items.length) * 0.55;
+        const alpha = clamp01((p - threshold) / 0.18);
+        return `<li style="opacity:${0.2 + 0.8 * alpha}; transform:translateY(${(1 - alpha) * 8}px)">${item}</li>`;
+      }).join("");
+    }
+
+    window.frame = function(t) {
+      let idx = 0;
+      for (let i = 0; i < SLIDES.length; i++) {
+        if (t >= SLIDES[i].start) idx = i;
+      }
+      const s = SLIDES[idx];
+      const dur = Math.max(0.1, s.end - s.start);
+      const p = clamp01((t - s.start) / dur);
+      const app = document.getElementById("app");
+      let html = "";
+
+      switch (s.slide) {
+        case 1:
+          html = `
+            <div class="center-slide">
+              <h1>Van Ginneken</h1>
+              <p>Van Ginneken is the classic DP for buffer insertion on trees.</p>
+              <div class="badge-row">
+                <span class="badge">Module: module02-05-van-ginneken</span>
+                <span class="badge">Lab: van-ginneken</span>
+                <span class="badge">Tracks: A (implement) · B (browser lab)</span>
+              </div>
+            </div>`;
+          break;
+
+        case 2:
+          html = `
+            <div class="bullet-slide">
+              <h2>The idea</h2>
+              <ul>
+                ${bulletReveal([
+                  "For each edge build wire-only and mid-buffer options as <code>(c, d)</code> pairs.",
+                  "<code>dominate_prune</code> keeps non-dominated Pareto fronts.",
+                  "Pick minimum delay and sum along the toy tree <code>D → S0 → {S1, S2}</code>."
+                ], p)}
+              </ul>
+            </div>`;
+          break;
+
+        case 3:
+          html = renderCardSlide({
+            title: "Options", stepNum: 1, stepTag: "opts", subtitle: "Options",
+            metric: "opts: wire + mid-buf", mode: "opts", p,
+            bodyText: "Wire-only plus one option per library buffer at mid.",
+            bullets: [
+              "Propagate downstream (c, d) upward",
+              "Evaluate unbuffered wire RC delay",
+              "Insert candidate library buffer at edge midpoint"
+            ],
+            pill: "options = [wire_opt] + [mid_buf(b) for b in lib]"
+          });
+          break;
+
+        case 4:
+          html = renderCardSlide({
+            title: "Prune", stepNum: 2, stepTag: "prune", subtitle: "Prune",
+            metric: "dominate_prune(opts)", mode: "prune", p,
+            bodyText: "Drop pairs with worse cap and worse delay.",
+            bullets: [
+              "Sort candidate pairs by increasing capacitance c",
+              "Discard any option with d >= best_d seen so far",
+              "Preserves strict Pareto-optimal frontier"
+            ],
+            pill: "if c2 >= c1 and d2 >= d1: drop(c2, d2)"
+          });
+          break;
+
+        case 5:
+          html = renderCardSlide({
+            title: "Best edge", stepNum: 3, stepTag: "best", subtitle: "Best edge",
+            metric: "min-delay survivor", mode: "best", p,
+            bodyText: "Each edge keeps its min-delay survivor.",
+            bullets: [
+              "Evaluate driver resistance + input cap",
+              "Select minimum total delay option per edge",
+              "Orange triangle marks chosen mid-buffer"
+            ],
+            pill: "best_opt = min(front, key=lambda x: x.delay)"
+          });
+          break;
+
+        case 6:
+          html = renderCardSlide({
+            title: "Net delay", stepNum: 4, stepTag: "net", subtitle: "Net delay",
+            metric: "e0 + max(e1, e2)", mode: "net", p,
+            bodyText: "Toy total ≈ e0 best + max(e1, e2) best.",
+            bullets: [
+              "Branching at S0 sums downstream capacitances",
+              "Critical sink path takes max(e1, e2)",
+              "Add trunk delay e0 from driver D"
+            ],
+            pill: "total_delay ≈ best(e0) + max(best(e1), best(e2))"
+          });
+          break;
+
+        case 7:
+          html = renderCardSlide({
+            title: "Improved", stepNum: 5, stepTag: "win", subtitle: "Improved",
+            metric: "best_delay <= wire_delay", mode: "win", p,
+            bodyText: "Buffered solution should beat or match wire-only delay.",
+            bullets: [
+              "Wire-only remains in candidate set",
+              "Buffers shield heavy downstream branch load",
+              "Guaranteed monotone improvement over unbuffered"
+            ],
+            pill: "assert best_delay <= wire_delay"
+          });
+          break;
+
+        case 8:
+          html = renderCardSlide({
+            title: "Browser lab track", stepNum: 5, stepTag: "lab", subtitle: "Track B · van-ginneken",
+            metric: "lab: van-ginneken", mode: "lab", p,
+            bodyText: "Open van-ginneken. Click Van Ginneken. Confirm improved delay vs wire and orange buffers where chosen.",
+            bullets: [
+              "Launch interactive lab id: van-ginneken",
+              "Run solver and inspect delay reduction",
+              "Verify orange buffer markers on critical edges"
+            ],
+            pill: "Lab ID: van-ginneken"
+          });
+          break;
+
+        case 9:
+          html = `
+            <div class="bullet-slide">
+              <h2>Implement track</h2>
+              <ul>
+                ${bulletReveal([
+                  "Call <code>van_ginneken_net(data)</code> on the toy net dictionary.",
+                  "Build wire-only and mid-buffer <code>(cap, delay)</code> pairs bottom-up.",
+                  "Run <code>dominate_prune</code> at each node and assert <code>best_delay <= wire_delay</code>."
+                ], p)}
+              </ul>
+            </div>`;
+          break;
+
+        case 10:
+          html = `
+            <div class="bullet-slide">
+              <h2>Pitfalls</h2>
+              <ul>
+                ${bulletReveal([
+                  "Keeping dominated options (bloats state space and slows merge).",
+                  "Double-counting branch loads at <code>S0</code> when merging <code>{S1, S2}</code>.",
+                  "Forgetting the wire-only option when a buffer adds intrinsic delay."
+                ], p)}
+              </ul>
+            </div>`;
+          break;
+
+        case 11:
+          html = `
+            <div class="center-slide">
+              <h1>Your turn</h1>
+              <p>Next: slew-driven greedy insertion.</p>
+              <div class="badge-row">
+                <span class="badge">Complete Quiz: module02-05-van-ginneken</span>
+                <span class="badge">Track A: van_ginneken_net(data)</span>
+              </div>
+            </div>`;
+          break;
+      }
+
+      app.innerHTML = html + `<div class="watermark">module02-05-van-ginneken · van-ginneken</div>`;
+    };
+
+    // Initial preview frame when opened in a regular browser
+    window.frame(0);
+  </script>
+</body>
+</html>

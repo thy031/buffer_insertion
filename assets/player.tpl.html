@@ -1,0 +1,34 @@
+<!-- Inside player.tpl.html -->
+<div id="video-stage" style="position:relative; width:100%; max-width:960px; aspect-ratio:16/9;">
+  <video id="lesson-video" src="final_full.mp4" controls style="width:100%; height:100%;"></video>
+
+  <!-- Interactive Lab Sandbox Overlay (triggered at 00:38) -->
+  <div id="lab-overlay" style="display:none; position:absolute; inset:0; background:#f8f6f0; z-index:20; overflow:auto; border-radius:8px;">
+    <iframe src="vg_lesson.html" style="width:100%; height:calc(100% - 44px); border:none;"></iframe>
+    <div style="display:flex; justify-content:flex-end; padding:6px 12px; background:#1e293b;">
+      <button id="resume-lesson-btn" style="background:#10b981; color:#fff; border:none; padding:6px 14px; border-radius:6px; font-weight:600; cursor:pointer;">
+        Resume Video ▶
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const video = document.getElementById("lesson-video");
+  const overlay = document.getElementById("lab-overlay");
+  const resumeBtn = document.getElementById("resume-lesson-btn");
+  let labCompleted = false;
+
+  video.addEventListener("timeupdate", () => {
+    if (!labCompleted && video.currentTime >= 38.0 && video.currentTime < 39.0) {
+      video.pause();
+      overlay.style.display = "block";
+    }
+  });
+
+  resumeBtn.addEventListener("click", () => {
+    labCompleted = true;
+    overlay.style.display = "none";
+    video.play();
+  });
+</script>
